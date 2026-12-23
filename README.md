@@ -46,8 +46,13 @@ Pour une page qui liste des events, `follow_links` indique quels liens suivre, p
 ## Import d'une affiche ou d'un lien
 
 - `POST /admin/import/poster` : une image (JPEG, PNG ou WebP, 5 Mo maximum), avec en option la
-  légende du post et son lien. Demande `ANTHROPIC_API_KEY` dans `.env`.
+  légende du post et son lien. Demande `GEMINI_API_KEY` dans `.env`
+  ([clé gratuite](https://aistudio.google.com/apikey)).
 - `POST /admin/import/link` : une page web. Les données structurées sont lues directement ; le
   modèle ne sert que s'il n'y en a pas.
 
 La fiche arrive toujours en modération, avec la liste des points incertains (`doubts`).
+
+Avec l'offre gratuite de Gemini, Google peut réutiliser et faire relire ce qu'on lui envoie : n'y
+envoyer que des annonces déjà publiques. Servir des utilisateurs de l'EEE, de Suisse ou du
+Royaume-Uni demande l'offre payante.

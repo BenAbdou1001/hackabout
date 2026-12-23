@@ -1,13 +1,14 @@
 """Lecture d'une affiche ou d'un texte par un modele, pour les events sans donnees structurees."""
 
 import base64
-import json
 from datetime import UTC, datetime
 from decimal import Decimal
 from functools import lru_cache
 from typing import Any
 
-import anthropic
+from google import genai
+from google.genai import _interactions as gemini_errors
+from google.genai import types
 from pydantic import BaseModel, Field, ValidationError
 
 from app.config import settings
@@ -73,61 +74,88 @@ def image_type(data: bytes) -> str | None:
     return None
 
 
+def _schema() -> dict[str, Any]:
+    """Schema JSON sans reference et avec le moins d'alternatives possible.
+
+    Gemini limite la complexite : un champ facultatif s'ecrit {"type": ["string", "null"]}.
+    """
+    full = PosterReading.model_json_schema()
+    definitions = full.get("$defs", {})
+
+    def simplify(node: dict[str, Any]) -> dict[str, Any]:
+        if ref := node.get("$ref"):
+            node = definitions[ref.rsplit("/", 1)[-1]]
+        kept = {k: node[k] for k in ("type", "enum", "description", "items") if k in node}
+        if "items" in kept:
+            kept["items"] = simplify(kept["items"])
+        if options := node.get("anyOf"):
+            [option] = [simplify(o) for o in options if o.get("type") != "null"]
+            if "enum" in option:
+                return kept | {"anyOf": [option, {"type": "null"}]}
+            return kept | option | {"type": [option["type"], "null"]}
+        return kept
+
+    return {
+        "type": "object",
+        "properties": {name: simplify(node) for name, node in full["properties"].items()},
+        "required": full["required"],
+    }
+
+
 @lru_cache
-def _client() -> anthropic.AsyncAnthropic:
-    return anthropic.AsyncAnthropic(api_key=settings.ANTHROPIC_API_KEY, timeout=120)
+def _client() -> genai.Client:
+    return genai.Client(
+        api_key=settings.GEMINI_API_KEY,
+        http_options=types.HttpOptions(
+            timeout=120_000, retry_options=types.HttpRetryOptions(attempts=3)
+        ),
+    )
 
 
 async def _ask(content: list[dict[str, Any]], tag_slugs: list[str]) -> PosterReading:
-    if not settings.ANTHROPIC_API_KEY:
-        raise ServiceUnavailable("Lecture d'affiches non configuree : ANTHROPIC_API_KEY manque")
+    if not settings.GEMINI_API_KEY:
+        raise ServiceUnavailable("Lecture d'affiches non configuree : GEMINI_API_KEY manque")
     context = (
         f"Date du jour : {datetime.now(UTC):%Y-%m-%d}. "
         f"Tags autorises : {', '.join(tag_slugs)}. Remplis la fiche."
     )
     try:
-        response = await _client().beta.messages.parse(
+        response = await _client().aio.interactions.create(
             model=settings.EXTRACTION_MODEL,
-            max_tokens=16000,
-            system=SYSTEM,
-            messages=[{"role": "user", "content": [*content, {"type": "text", "text": context}]}],
-            output_config={"effort": "medium"},
-            output_format=PosterReading,
-            # Si le modele refuse a tort, un autre prend le relais dans le meme appel.
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
+            system_instruction=SYSTEM,
+            input=[*content, {"type": "text", "text": context}],
+            response_format={
+                "type": "text",
+                "mime_type": "application/json",
+                "schema": _schema(),
+            },
+            store=False,
         )
-    except (ValidationError, json.JSONDecodeError) as exc:
-        raise ServiceUnavailable("Lecture incomplete, reessaie") from exc
-    except anthropic.AuthenticationError as exc:
-        raise ServiceUnavailable("Cle API refusee") from exc
-    except anthropic.RateLimitError as exc:
-        raise ServiceUnavailable("Trop de lectures en cours, reessaie dans un instant") from exc
-    except anthropic.APIStatusError as exc:
-        logger.error("Lecture d'affiche : HTTP %s, %s", exc.status_code, exc.message)
-        raise ServiceUnavailable("Le service de lecture a refuse la demande") from exc
-    except anthropic.APIConnectionError as exc:
+    except gemini_errors.RateLimitError as exc:
+        raise ServiceUnavailable("Quota Gemini atteint, reessaie plus tard") from exc
+    except (gemini_errors.AuthenticationError, gemini_errors.PermissionDeniedError) as exc:
+        raise ServiceUnavailable("Cle Gemini refusee") from exc
+    except gemini_errors.APIConnectionError as exc:
         raise ServiceUnavailable("Service de lecture injoignable") from exc
-    if response.stop_reason != "end_turn" or response.parsed_output is None:
-        logger.warning("Lecture d'affiche inutilisable : %s", response.stop_reason)
+    except gemini_errors.APIError as exc:
+        # Gemini repond aussi 400 a une cle invalide : le detail est dans les logs.
+        logger.error("Lecture d'affiche refusee : %s", exc)
+        raise ServiceUnavailable("Le service de lecture a refuse la demande") from exc
+    if response.status != "completed":
+        logger.warning("Lecture d'affiche inutilisable : %s", response.status)
         raise ServiceUnavailable("Lecture incomplete, reessaie")
-    return response.parsed_output
+    try:
+        return PosterReading.model_validate_json(response.output_text or "")
+    except ValidationError as exc:
+        raise ServiceUnavailable("Lecture incomplete, reessaie") from exc
 
 
 async def read_poster(image: bytes, caption: str | None, tag_slugs: list[str]) -> PosterReading:
     media_type = image_type(image)
     if media_type is None:
         raise BadRequest("Image JPEG, PNG ou WebP attendue")
-    content: list[dict[str, Any]] = [
-        {
-            "type": "image",
-            "source": {
-                "type": "base64",
-                "media_type": media_type,
-                "data": base64.standard_b64encode(image).decode(),
-            },
-        }
-    ]
+    data = base64.standard_b64encode(image).decode()
+    content: list[dict[str, Any]] = [{"type": "image", "data": data, "mime_type": media_type}]
     if caption:
         content.append({"type": "text", "text": f"<legende>\n{caption}\n</legende>"})
     return await _ask(content, tag_slugs)

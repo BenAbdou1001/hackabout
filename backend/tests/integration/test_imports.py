@@ -26,16 +26,16 @@ READING = EMPTY | {
 @pytest.fixture
 def model(monkeypatch):
     """Remplace l'appel au modele et garde ce qui lui est envoye."""
-    state = SimpleNamespace(reading=dict(READING), stop_reason="end_turn", request=None)
+    state = SimpleNamespace(reading=dict(READING), status="completed", request=None)
 
-    async def parse(**kwargs):
+    async def create(**kwargs):
         state.request = kwargs
         return SimpleNamespace(
-            stop_reason=state.stop_reason, parsed_output=PosterReading(**state.reading)
+            status=state.status, output_text=PosterReading(**state.reading).model_dump_json()
         )
 
-    client = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(parse=parse)))
-    monkeypatch.setattr(settings, "ANTHROPIC_API_KEY", "cle")
+    client = SimpleNamespace(aio=SimpleNamespace(interactions=SimpleNamespace(create=create)))
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "cle")
     monkeypatch.setattr(poster, "_client", lambda: client)
     return state
 
@@ -73,8 +73,8 @@ async def test_poster_becomes_pending_event(admin, model):
     assert [t["slug"] for t in event["tags"]] == ["ai"]
     assert event["source_url"] == "https://insta.test/p/1"
     assert response.json()["doubts"] == ["Annee non ecrite"]
-    image, caption, _ = model.request["messages"][0]["content"]
-    assert image["source"]["media_type"] == "image/png"
+    image, caption, _ = model.request["input"]
+    assert image["mime_type"] == "image/png"
     assert "Inscrivez-vous" in caption["text"]
 
 
@@ -91,7 +91,7 @@ async def test_non_tech_poster_is_refused(admin, model):
 
 
 async def test_unusable_answer_creates_nothing(admin, model):
-    model.stop_reason = "refusal"
+    model.status = "incomplete"
     assert (await send(admin)).status_code == 503
     assert (await admin.get("/admin/events")).json() == []
 
@@ -103,7 +103,7 @@ async def test_bad_files_never_reach_the_model(admin, model):
 
 
 async def test_without_api_key(admin, monkeypatch):
-    monkeypatch.setattr(settings, "ANTHROPIC_API_KEY", "")
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
     assert (await send(admin)).status_code == 503
 
 
@@ -125,5 +125,5 @@ async def test_plain_link_is_read_without_scripts(admin, model, page):
     page("<p>Hackathon le 14 mars</p><script>secret()</script>")
     response = await admin.post("/admin/import/link", json={"url": "https://club.test/a"})
     assert response.status_code == 201, response.text
-    sent = model.request["messages"][0]["content"][0]["text"]
+    sent = model.request["input"][0]["text"]
     assert "14 mars" in sent and "secret" not in sent

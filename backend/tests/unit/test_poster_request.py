@@ -4,8 +4,9 @@ import json
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-import anthropic
 import pytest
+from google import genai
+from google.genai import types
 
 from app.config import settings
 from app.exceptions import ServiceUnavailable
@@ -23,20 +24,19 @@ READING = dict.fromkeys(PosterReading.model_fields) | {
 
 @pytest.fixture
 def server(monkeypatch):
-    state = {"text": json.dumps(READING), "body": None}
+    state = {"text": json.dumps(READING), "body": None, "code": 200}
 
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):
             state["body"] = json.loads(self.rfile.read(int(self.headers["content-length"])))
             answer = json.dumps(
-                {
-                    "id": "msg_1", "type": "message", "role": "assistant", "model": "m",
-                    "content": [{"type": "text", "text": state["text"]}],
-                    "stop_reason": "end_turn", "stop_sequence": None,
-                    "usage": {"input_tokens": 1, "output_tokens": 1},
+                 {
+                    "id": "i1", "object": "interaction", "status": "completed",
+                    "steps": [{"type": "model_output",
+                               "content": [{"type": "text", "text": state["text"]}]}],
                 }
             ).encode()  # fmt: skip
-            self.send_response(200)
+            self.send_response(state["code"])
             self.send_header("content-type", "application/json")
             self.send_header("content-length", str(len(answer)))
             self.end_headers()
@@ -47,10 +47,14 @@ def server(monkeypatch):
 
     httpd = HTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
-    client = anthropic.AsyncAnthropic(
-        api_key="cle", base_url=f"http://127.0.0.1:{httpd.server_port}", max_retries=0
+    client = genai.Client(
+        api_key="cle",
+        http_options=types.HttpOptions(
+            base_url=f"http://127.0.0.1:{httpd.server_port}",
+            retry_options=types.HttpRetryOptions(attempts=1),
+        ),
     )
-    monkeypatch.setattr(settings, "ANTHROPIC_API_KEY", "cle")
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "cle")
     monkeypatch.setattr(poster, "_client", lambda: client)
     yield state
     httpd.shutdown()
@@ -59,10 +63,26 @@ def server(monkeypatch):
 async def test_request_and_answer(server):
     reading = await poster.read_poster(b"\xff\xd8\xff", None, ["ai"])
     assert reading.title == "CTF"
-    config = server["body"]["output_config"]
-    assert config["effort"] == "medium"
-    assert config["format"]["type"] == "json_schema"
-    assert config["format"]["schema"]["additionalProperties"] is False
+    body = server["body"]
+    image = body["input"][0]["content"][0]
+    assert (image["type"], image["mime_type"]) == ("image", "image/jpeg")
+    assert body["store"] is False
+    [answer_format] = (
+        body["response_format"]
+        if isinstance(body["response_format"], list)
+        else [body["response_format"]]
+    )
+    schema = answer_format["schema"]
+    assert "$ref" not in json.dumps(schema)
+    assert schema["properties"]["title"]["type"] == ["string", "null"]
+    assert "hackathon" in schema["properties"]["type"]["enum"]
+
+
+@pytest.mark.parametrize(("code", "message"), [(429, "Quota"), (403, "Cle"), (400, "refuse")])
+async def test_errors_are_explained(server, code, message):
+    server["code"] = code
+    with pytest.raises(ServiceUnavailable, match=message):
+        await poster.read_poster(b"\xff\xd8\xff", None, ["ai"])
 
 
 async def test_cut_answer_is_an_error(server):
