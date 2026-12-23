@@ -9,6 +9,7 @@ from starlette.exceptions import HTTPException
 from app.api.admin import router as admin_router
 from app.api.events import router as events_router
 from app.api.health import router as health_router
+from app.api.imports import router as imports_router
 from app.api.reference import router as reference_router
 from app.config import settings
 from app.database import engine
@@ -61,3 +62,4 @@ app.include_router(health_router)
 app.include_router(events_router)
 app.include_router(reference_router)
 app.include_router(admin_router)
+app.include_router(imports_router)

@@ -34,3 +34,8 @@ class BadRequest(HTTPBaseException):
 class ServiceUnavailable(HTTPBaseException):
     code = 503
     message = "Service indisponible"
+
+
+class FileTooLarge(HTTPBaseException):
+    code = 413
+    message = "Fichier trop lourd"

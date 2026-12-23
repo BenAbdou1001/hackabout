@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     CRAWLER_USER_AGENT: str = "event-calendar-bot/0.1"
     CRAWL_DELAY_SECONDS: float = 2.0
     MAX_LINKS_PER_SOURCE: int = 40
+    ANTHROPIC_API_KEY: str = ""
+    EXTRACTION_MODEL: str = "claude-opus-5-6"
     ALLOWED_ORIGINS: str = "http://localhost:3000"
 
     @property

@@ -42,3 +42,12 @@ Une source en échec 5 fois de suite est mise en pause.
 Tout se gère par les routes `/admin` avec l'en-tête `X-Admin-Key` (`ADMIN_API_KEY` dans `.env`).
 Pour une page qui liste des events, `follow_links` indique quels liens suivre, par exemple
 `/events/details/` pour un chapitre GDG.
+
+## Import d'une affiche ou d'un lien
+
+- `POST /admin/import/poster` : une image (JPEG, PNG ou WebP, 5 Mo maximum), avec en option la
+  légende du post et son lien. Demande `ANTHROPIC_API_KEY` dans `.env`.
+- `POST /admin/import/link` : une page web. Les données structurées sont lues directement ; le
+  modèle ne sert que s'il n'y en a pas.
+
+La fiche arrive toujours en modération, avec la liste des points incertains (`doubts`).
