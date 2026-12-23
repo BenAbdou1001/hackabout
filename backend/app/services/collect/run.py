@@ -1,0 +1,174 @@
+"""Visite d'une source : telecharger, extraire, enregistrer, planifier la suite."""
+
+import uuid
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+
+import httpx
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.config import settings
+from app.dto.collect import ExtractedEvent
+from app.logger import logger
+from app.models import Event, EventLink, Source, SourceKind
+from app.services.collect.extract import events_from_html, events_from_ics, links_from_html
+from app.services.collect.fetcher import Fetcher, FetchError
+from app.services.collect.ingest import ingest
+
+MIN_INTERVAL, MAX_INTERVAL = 6, 24 * 7
+FAILURES_BEFORE_PAUSE = 5
+
+
+class SourceBroken(Exception):
+    """La source repond, mais son contenu fait penser a une panne."""
+
+
+@dataclass
+class Visit:
+    events: list[ExtractedEvent] = field(default_factory=list)
+    unchanged_keys: set[str] = field(default_factory=set)
+    skipped_past: int = 0
+    not_modified: bool = False
+    etag: str | None = None
+    last_modified: str | None = None
+
+    @property
+    def total(self) -> int:
+        return len(self.events) + len(self.unchanged_keys) + self.skipped_past
+
+
+async def visit(source: Source, known: list[EventLink], fetcher: Fetcher) -> Visit:
+    single = source.follow_links is None
+    # Sur une page de liste, un 304 ne dit rien des fiches : on relit toujours la liste.
+    page = await fetcher.get(
+        source.url,
+        etag=source.etag if single else None,
+        last_modified=source.last_modified if single else None,
+    )
+    if page.gone:
+        raise SourceBroken(f"Page introuvable ({page.status})")
+    if page.not_modified:
+        return Visit(not_modified=True, etag=source.etag, last_modified=source.last_modified)
+
+    result = Visit(etag=page.etag, last_modified=page.last_modified)
+    if source.kind == SourceKind.ICS:
+        try:
+            result.events = events_from_ics(page.text, page.url, source.timezone)
+        except ValueError as exc:
+            raise SourceBroken(f"Calendrier illisible : {exc}") from exc
+        return result
+
+    result.events = events_from_html(page.text, page.url, source.timezone)
+    if single:
+        return result
+
+    links = links_from_html(
+        page.text, page.url, source.follow_links or "", settings.MAX_LINKS_PER_SOURCE
+    )
+    today = datetime.now(UTC) - timedelta(days=1)
+    past, upcoming = set(), []
+    for link in known:
+        end = link.event.ends_at or link.event.starts_at
+        if end and end < today:
+            past.add(link.key)
+        elif link.key.startswith("http"):
+            upcoming.append(link.key)
+    # Un event a venir sorti de la liste est revisite directement avant de conclure.
+    urls = dict.fromkeys(links + upcoming)
+    listed = {e.key for e in result.events}
+    for url in urls:
+        if url in listed:
+            continue
+        if url in past:
+            result.skipped_past += 1
+            continue
+        try:
+            detail = await fetcher.get(url)
+        except FetchError as exc:
+            # Une fiche en panne ne bloque pas les autres, et n'est pas une disparition.
+            logger.warning("%s : fiche ignoree, %s", source.name, exc)
+            result.unchanged_keys.add(url)
+            continue
+        if detail.gone:
+            continue
+        found = events_from_html(detail.text, detail.url, source.timezone)
+        if len(found) == 1:
+            found[0].key = url  # stable meme si la fiche redirige
+        result.events.extend(found)
+    return result
+
+
+def next_interval(current: int, changed: bool, event_soon: bool) -> int:
+    """Plus souvent quand ca bouge ou qu'un event approche, plus rarement sinon."""
+    if event_soon:
+        return MIN_INTERVAL
+    target = current // 2 if changed else current * 3 // 2
+    return max(MIN_INTERVAL, min(MAX_INTERVAL, target))
+
+
+async def _known_links(session: AsyncSession, source_id: uuid.UUID) -> list[EventLink]:
+    return list(await session.scalars(select(EventLink).where(EventLink.source_id == source_id)))
+
+
+async def check_source(
+    session_factory: async_sessionmaker[AsyncSession],
+    source_id: uuid.UUID,
+    fetcher: Fetcher | None = None,
+) -> None:
+    # Pas de transaction ouverte pendant les telechargements, qui peuvent durer.
+    async with session_factory() as session:
+        source = await session.get(Source, source_id)
+        if source is None or not source.is_active:
+            return
+        known = await _known_links(session, source_id)
+
+    try:
+        if fetcher:
+            result = await visit(source, known, fetcher)
+        else:
+            async with httpx.AsyncClient() as client:
+                result = await visit(source, known, Fetcher(client))
+        if not result.not_modified and not result.total and source.last_event_count:
+            raise SourceBroken(f"0 event trouve contre {source.last_event_count} avant")
+    except (FetchError, SourceBroken) as exc:
+        await _save_failure(session_factory, source_id, str(exc))
+        return
+
+    now = datetime.now(UTC)
+    async with session_factory() as session, session.begin():
+        source = await session.get_one(Source, source_id)
+        changed = False
+        if not result.not_modified:
+            changed = await ingest(session, source, result.events, result.unchanged_keys)
+            source.last_event_count = result.total
+        soon = await session.scalar(
+            select(Event.id)
+            .join(EventLink, EventLink.event_id == Event.id)
+            .where(
+                EventLink.source_id == source_id,
+                Event.starts_at.between(now, now + timedelta(days=7)),
+            )
+            .limit(1)
+        )
+        source.etag, source.last_modified = result.etag, result.last_modified
+        source.interval_hours = next_interval(source.interval_hours, changed, soon is not None)
+        source.last_checked_at = now
+        source.next_check_at = now + timedelta(hours=source.interval_hours)
+        source.consecutive_failures, source.last_error = 0, None
+    logger.info("%s : %d event(s), change=%s", source.name, len(result.events), changed)
+
+
+async def _save_failure(
+    session_factory: async_sessionmaker[AsyncSession], source_id: uuid.UUID, error: str
+) -> None:
+    now = datetime.now(UTC)
+    async with session_factory() as session, session.begin():
+        source = await session.get_one(Source, source_id)
+        source.consecutive_failures += 1
+        source.last_error = error[:1000]
+        source.last_checked_at = now
+        source.next_check_at = now + timedelta(hours=min(2**source.consecutive_failures, 48))
+        if source.consecutive_failures >= FAILURES_BEFORE_PAUSE:
+            source.is_active = False
+    logger.warning("%s : echec %d, %s", source.name, source.consecutive_failures, error)

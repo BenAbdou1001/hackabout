@@ -7,6 +7,10 @@ class Settings(BaseSettings):
     DATABASE_URL: str
     TEST_DATABASE_URL: str = ""
     ADMIN_API_KEY: str = ""
+    NATS_URL: str = "nats://localhost:4232"
+    CRAWLER_USER_AGENT: str = "event-calendar-bot/0.1"
+    CRAWL_DELAY_SECONDS: float = 2.0
+    MAX_LINKS_PER_SOURCE: int = 40
     ALLOWED_ORIGINS: str = "http://localhost:3000"
 
     @property

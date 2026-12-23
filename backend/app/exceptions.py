@@ -24,3 +24,13 @@ class Forbidden(HTTPBaseException):
 class Conflict(HTTPBaseException):
     code = 409
     message = "Conflit"
+
+
+class BadRequest(HTTPBaseException):
+    code = 400
+    message = "Requete invalide"
+
+
+class ServiceUnavailable(HTTPBaseException):
+    code = 503
+    message = "Service indisponible"

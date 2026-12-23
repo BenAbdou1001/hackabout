@@ -97,5 +97,10 @@ class Event(TimestampMixin, Base):
     image_url: Mapped[str | None] = mapped_column(Text)
     source_url: Mapped[str | None] = mapped_column(Text)
 
+    # Rempli quand la fiche ressemble a une autre sans certitude : a trancher en moderation.
+    possible_duplicate_of: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("events.id", ondelete="SET NULL")
+    )
+
     tags: Mapped[list[Tag]] = relationship(secondary=event_tags, lazy="selectin")
     country: Mapped[Country | None] = relationship(lazy="selectin")

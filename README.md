@@ -26,3 +26,19 @@ FastAPI asynchrone et PostgreSQL, en couches :
 Les schémas d'entrée et de sortie sont dans `app/dto`, les migrations dans `alembic/`.
 
 Un champ vide veut dire « non précisé » : on n'invente jamais une date ou un prix.
+
+## Collecte
+
+Un worker séparé visite chaque source quand son heure est venue (de 6 h à 7 jours selon son activité) :
+
+1. il lit la page (`schema.org/Event`) ou le calendrier `.ics`, en respectant `robots.txt` ;
+2. il compare avec la dernière version lue et ne traite que ce qui a changé ;
+3. il rattache les doublons à la fiche existante, ou les signale en cas de doute ;
+4. il publie si la source est fiable (`is_trusted`), sinon l'event attend en modération.
+
+Un event qui disparaît passe « à confirmer » après deux visites, jamais « annulé » d'office.
+Une source en échec 5 fois de suite est mise en pause.
+
+Tout se gère par les routes `/admin` avec l'en-tête `X-Admin-Key` (`ADMIN_API_KEY` dans `.env`).
+Pour une page qui liste des events, `follow_links` indique quels liens suivre, par exemple
+`/events/details/` pour un chapitre GDG.
