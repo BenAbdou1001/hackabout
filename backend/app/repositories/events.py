@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.dto.event import EventFilters
 from app.models.event import PUBLIC_STATUSES, Event, EventLevel
 from app.models.reference import Country, Tag
+from app.services.collect.extract import parse_country
 
 
 def _upcoming() -> ColumnElement[bool]:
@@ -19,16 +20,31 @@ def _escape_like(text: str) -> str:
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+def _matches(word: str) -> ColumnElement[bool]:
+    pattern = f"%{_escape_like(word)}%"
+    columns = (Event.title, Event.description, Event.city, Event.venue, Event.organizer_name)
+    found = [column.ilike(pattern, escape="\\") for column in columns]
+    found.append(Event.country.has(Country.name.ilike(pattern, escape="\\")))
+    # "Germany" ou "allemagne" ; les mots courts comme "it" ou "de" sont aussi des codes de pays.
+    if (len(word) > 3 or word.lower() in ("usa", "uk")) and (code := parse_country(word)):
+        found.append(Event.country_code == code)
+    return or_(*found)
+
+
 def _conditions(f: EventFilters) -> list[ColumnElement[bool]]:
     where: list[ColumnElement[bool]] = [Event.status.in_(PUBLIC_STATUSES)]
     if f.country:
         where.append(Event.country_code == f.country.upper())
+    if f.region:
+        where.append(Event.country.has(Country.region == f.region))
     if f.type:
         where.append(Event.type == f.type)
     if f.format:
         where.append(Event.format == f.format)
     if f.is_free is not None:
         where.append(Event.is_free.is_(f.is_free))
+    if f.open_to_all is not None:
+        where.append(Event.open_to_all.is_(f.open_to_all))
     if f.level:
         where.append(Event.level.in_([f.level, EventLevel.ALL]))
     if f.featured is not None:
@@ -43,21 +59,8 @@ def _conditions(f: EventFilters) -> list[ColumnElement[bool]]:
         where.append(Event.starts_at <= f.date_to)
     if not f.include_past and not f.date_from:
         where.append(_upcoming())
-    if f.q and f.q.strip():
-        pattern = f"%{_escape_like(f.q.strip())}%"
-        where.append(
-            or_(
-                *(
-                    column.ilike(pattern, escape="\\")
-                    for column in (
-                        Event.title,
-                        Event.description,
-                        Event.city,
-                        Event.organizer_name,
-                    )
-                )
-            )
-        )
+    # Chaque mot doit se trouver quelque part : "react paris" trouve React Conf a Paris.
+    where += [_matches(word) for word in (f.q or "").split()]
     return where
 
 

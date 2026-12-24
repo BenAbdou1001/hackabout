@@ -168,3 +168,13 @@ async def test_club_list_is_added_once_and_only_with_the_keys(run, rows, monkeyp
     assert "0 source(s) ajoutee(s), 25 deja" in (await run("sources-import", file))[1]
     sources = await rows(Source)
     assert {(s.kind, s.country_code, s.is_trusted) for s in sources} == {("instagram", "DZ", False)}
+
+
+async def test_checked_events_are_published_once(run, rows):
+    file = str(Path(__file__).parents[3] / "sources" / "events-verifies.csv")
+    code, out = await run("events-import", file)
+    assert code == 0, out
+    events = {e.title: e for e in await rows(Event)}
+    assert {e.status for e in events.values()} == {EventStatus.PUBLISHED}
+    assert events["VivaTech 2027"].starts_at == datetime(2027, 6, 16, tzinfo=UTC)
+    assert "0 event(s) publie(s)" in (await run("events-import", file))[1]

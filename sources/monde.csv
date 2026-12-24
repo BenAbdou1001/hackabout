@@ -1,0 +1,6 @@
+name,url,kind,timezone,is_trusted
+developers.events,https://developers.events/all-events.json,opendata,UTC,true
+confs.tech,https://github.com/tech-conferences/conference-data,opendata,UTC,true
+Hack Club Hackathons,https://hackathons.hackclub.com/api/events/upcoming,opendata,UTC,true
+GDG (monde),https://gdg.community.dev/sitemap.xml,sitemap,UTC,true
+CNCF (monde),https://community.cncf.io/sitemap.xml,sitemap,UTC,true

@@ -15,6 +15,9 @@ class SourceKind(StrEnum):
     WEB = "web"  # page contenant des donnees schema.org
     ICS = "ics"  # calendrier
     DZEVENT = "dzevent"  # API officielle de DZ Event
+    OPENDATA = "opendata"  # base mondiale sous licence libre
+    SITEMAP = "sitemap"  # plan de site classe par mois
+    PAGE = "page"  # site officiel d'un event annuel, lu par un modele
     INSTAGRAM = "instagram"  # API officielle de Meta, affiches lues par un modele
 
 

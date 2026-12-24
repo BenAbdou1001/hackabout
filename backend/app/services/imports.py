@@ -3,7 +3,6 @@
 import uuid
 
 import httpx
-from selectolax.lexbor import LexborHTMLParser
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,6 +13,7 @@ from app.services import poster
 from app.services.collect.extract import events_from_html
 from app.services.collect.fetcher import Fetcher, FetchError, NotAllowed
 from app.services.collect.ingest import create_event, find_duplicate, lock
+from app.services.collect.site import visible_text
 
 TIMEZONE = "Africa/Algiers"
 MAX_IMAGE = 5 * 1024 * 1024
@@ -38,20 +38,26 @@ async def _save(session: AsyncSession, data: ExtractedEvent, source_url: str | N
     return event
 
 
+async def import_events(session: AsyncSession, items: list[ExtractedEvent]) -> tuple[int, int]:
+    """(ajoutes, deja connus). Liste verifiee par un humain, donc publiee directement."""
+    added = 0
+    await lock(session)
+    for data in items:
+        certain, possible = await find_duplicate(session, data)
+        if certain or possible:
+            continue
+        await create_event(session, data, publish=True)
+        added += 1
+    await session.commit()
+    return added, len(items) - added
+
+
 async def import_poster(
     session: AsyncSession, image: bytes, caption: str | None, source_url: str | None
 ) -> tuple[Event, list[str]]:
     reading = await poster.read_poster(image, caption, await _tag_slugs(session))
     data = poster.to_event(reading, f"poster:{uuid.uuid4()}", source_url or "", TIMEZONE)
     return await _save(session, data, source_url), reading.doubts
-
-
-def visible_text(html: str) -> str:
-    tree = LexborHTMLParser(html)
-    for node in tree.css("script, style, noscript, svg, template"):
-        node.decompose()
-    lines = (" ".join(line.split()) for line in tree.text(separator="\n").splitlines())
-    return "\n".join(line for line in lines if line)
 
 
 async def _fetch(url: str) -> tuple[str, str]:

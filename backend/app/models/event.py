@@ -4,6 +4,7 @@ from decimal import Decimal
 from enum import StrEnum
 
 from sqlalchemy import Column, ForeignKey, Index, Numeric, String, Table, Text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin
@@ -88,6 +89,9 @@ class Event(TimestampMixin, Base):
     team_max: Mapped[int | None]
     level: Mapped[EventLevel | None] = mapped_column(String(15))
     language: Mapped[str | None] = mapped_column(String(50))
+    # Qui peut participer, avec les mots de l'organisateur.
+    eligibility: Mapped[str | None] = mapped_column(Text)
+    open_to_all: Mapped[bool | None]
     prizes: Mapped[str | None] = mapped_column(Text)
     sponsors: Mapped[str | None] = mapped_column(Text)
 
@@ -96,6 +100,10 @@ class Event(TimestampMixin, Base):
     organizer_logo_url: Mapped[str | None] = mapped_column(Text)
     image_url: Mapped[str | None] = mapped_column(Text)
     source_url: Mapped[str | None] = mapped_column(Text)
+
+    # Champs completes par un modele depuis le site officiel : a afficher comme "a verifier".
+    ai_fields: Mapped[list[str] | None] = mapped_column(JSONB)
+    details_checked_at: Mapped[datetime | None]
 
     # Compte qui gere la fiche, si elle a ete soumise par un organisateur.
     organizer_id: Mapped[uuid.UUID | None] = mapped_column(

@@ -22,7 +22,12 @@ LOCAL_COUNTRY_NAMES = {
     "algerie": "DZ", "algérie": "DZ", "الجزائر": "DZ", "maroc": "MA", "المغرب": "MA",
     "tunisie": "TN", "تونس": "TN", "égypte": "EG", "egypte": "EG", "sénégal": "SN",
     "cameroun": "CM", "royaume-uni": "GB", "états-unis": "US", "allemagne": "DE",
-    "uk": "GB", "usa": "US",
+    "uk": "GB", "u.k.": "GB", "england": "GB", "scotland": "GB", "wales": "GB",
+    "usa": "US", "u.s.a.": "US", "u.s.": "US", "turkey": "TR", "russia": "RU",
+    "macedonia": "MK", "kosovo": "XK", "ivory coast": "CI", "palestine": "PS",
+    "democratic republic of the congo": "CD", "la réunion": "RE", "trinidad": "TT",
+    "tadjikistan": "TJ", "espagne": "ES", "italie": "IT", "belgique": "BE", "suisse": "CH",
+    "pays-bas": "NL", "japon": "JP", "inde": "IN", "chine": "CN", "brésil": "BR",
 }  # fmt: skip
 
 
@@ -145,6 +150,15 @@ def _parse_location(
     return event_format, country, city, venue
 
 
+def _american_time(start: Any) -> bool:
+    """Faux seulement si l'heure locale annoncee est impossible aux Etats-Unis."""
+    try:
+        offset = datetime.fromisoformat(str(start)).utcoffset()
+    except ValueError:
+        return True
+    return not offset or -10 <= offset.total_seconds() / 3600 <= -4
+
+
 def events_from_html(html: str, page_url: str, timezone: str) -> list[ExtractedEvent]:
     nodes: list[dict[str, Any]] = []
     for script in LexborHTMLParser(html).css('script[type="application/ld+json"]'):
@@ -165,6 +179,8 @@ def events_from_html(html: str, page_url: str, timezone: str) -> list[ExtractedE
             key = url if url and url != page_url else f"{page_url}#{title.lower()}"
         description = clean_text(node.get("description"))
         event_format, country, city, venue = _parse_location(node)
+        if country == "US" and not _american_time(node.get("startDate")):
+            country = None  # valeur par defaut de la plateforme des GDG, vue pour Amsterdam
         is_free, price, currency = _parse_price(node.get("offers"))
         if is_free is None and isinstance(node.get("isAccessibleForFree"), bool):
             is_free = node["isAccessibleForFree"]

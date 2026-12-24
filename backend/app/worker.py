@@ -14,10 +14,11 @@ from nats.errors import TimeoutError as NatsTimeout
 from nats.js.api import ConsumerConfig
 from sqlalchemy import select
 
+from app.config import settings
 from app.database import SessionLocal, engine
 from app.logger import logger
 from app.models import Source
-from app.services import auth, rate_limit
+from app.services import auth, details, rate_limit
 from app.services.collect.run import check_source
 from app.services.queue import CHECK_SOURCE, STREAM, close_queue, get_jetstream, publish_check
 
@@ -27,6 +28,9 @@ ACK_WAIT = 60
 HEARTBEAT = 20
 MAX_DELIVER = 5
 # Une visite publiee mais jamais faite est reproposee apres ce delai.
+DETAILS_BATCH = 6
+DETAILS_EVERY = 60
+DETAILS_PAUSE = 1800  # quota atteint ou plus rien a completer
 LEASE = timedelta(hours=1)
 
 
@@ -66,6 +70,17 @@ async def _scheduler() -> None:
         except Exception:
             logger.exception("Planification impossible, nouvel essai dans %ds", SCHEDULE_EVERY)
         await asyncio.sleep(SCHEDULE_EVERY)
+
+
+async def _complete_details() -> None:
+    """Un petit lot par minute, pour rester sous la limite gratuite du modele."""
+    while settings.GEMINI_API_KEY:
+        try:
+            done = await details.complete_batch(SessionLocal, DETAILS_BATCH)
+        except Exception:
+            logger.exception("Details interrompus")
+            done = 0
+        await asyncio.sleep(DETAILS_EVERY if done == DETAILS_BATCH else DETAILS_PAUSE)
 
 
 async def _heartbeat(msg: Msg) -> None:
@@ -130,12 +145,13 @@ async def main() -> None:
     stop = asyncio.Event()
     for sig in (signal.SIGTERM, signal.SIGINT):
         asyncio.get_running_loop().add_signal_handler(sig, stop.set)
-    scheduler = asyncio.create_task(_scheduler())
+    background = [asyncio.create_task(job()) for job in (_scheduler, _complete_details)]
     logger.info("Worker demarre")
     try:
         await _consume(stop)
     finally:
-        scheduler.cancel()
+        for task in background:
+            task.cancel()
         await close_queue()
         await engine.dispose()
 

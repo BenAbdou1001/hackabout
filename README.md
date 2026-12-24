@@ -53,6 +53,23 @@ Autres catégories utiles : `cybersecurite-et-protection-de-la-vie-privee`, `inf
 `intelligence-artificielle-ia-et-apprentissage-automatique-ml`, `startups-et-entrepreneuriat`,
 `robotique-et-automatisation`.
 
+## Events du monde entier
+
+| Fichier | Contenu |
+|---|---|
+| `sources/monde.csv` | bases libres (developers.events, confs.tech, Hack Club) et tous les GDG et CNCF |
+| `sources/grands-events.csv` | sites officiels des grands salons (Web Summit, CES, MWC...), lus par Gemini |
+| `sources/events-verifies.csv` | grands events dont le site refuse les robots, vérifiés à la main |
+
+`make sources-import file=...` pour les deux premiers, `make events-import file=...` pour le troisième.
+
+Le worker visite ensuite le site officiel de chaque event publié pour compléter le prix, le lieu et
+qui peut participer. Il ne remplit que les champs vides, et seulement si le site parle bien de la même
+édition. `ai_fields` liste les champs lus par le modèle.
+
+On ne lit jamais les sites dont les conditions refusent la reprise de leur contenu (Luma, MLH,
+Meetup, Devpost...) : un event trouvé ailleurs peut seulement pointer vers eux.
+
 ## Instagram
 
 Le worker lit les affiches des clubs par l'API officielle de Meta, puis Gemini en tire une fiche, qui

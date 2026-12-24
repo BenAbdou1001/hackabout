@@ -51,6 +51,8 @@ class EventOut(BaseModel):
     team_max: int | None
     level: EventLevel | None
     language: str | None
+    eligibility: str | None
+    open_to_all: bool | None
     prizes: str | None
     sponsors: str | None
     organizer_id: uuid.UUID | None
@@ -59,6 +61,7 @@ class EventOut(BaseModel):
     organizer_logo_url: str | None
     image_url: str | None
     source_url: str | None
+    ai_fields: list[str] | None
     tags: list[TagOut]
 
 
@@ -71,9 +74,11 @@ class EventPage(BaseModel):
 
 class EventFilters(BaseModel):
     country: str | None = Field(None, pattern="^[A-Za-z]{2}$")
+    region: str | None = Field(None, max_length=20)
     type: EventType | None = None
     format: EventFormat | None = None
     is_free: bool | None = None
+    open_to_all: bool | None = None
     level: EventLevel | None = None
     tags: list[str] = []
     q: str | None = Field(None, max_length=100)

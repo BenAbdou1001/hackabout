@@ -28,10 +28,17 @@ from app.models import (
     SourceKind,
     Tag,
 )
-from app.services.collect import instagram
+from app.services.collect import instagram, opendata
 from app.services.notifications import notify_followers, notify_organizer
 
-EDITABLE = set(ExtractedEvent.model_fields) - {"key", "page_url", "cancelled", "tags", "doubts"}
+EDITABLE = set(ExtractedEvent.model_fields) - {
+    "key",
+    "page_url",
+    "cancelled",
+    "tags",
+    "doubts",
+    "ai_fields",
+}
 
 
 async def _get[T: Base](
@@ -52,6 +59,8 @@ async def create_source(session: AsyncSession, data: SourceIn) -> Source:
     await _check_country(session, data.country_code)
     if data.kind == SourceKind.INSTAGRAM:
         instagram.username(str(data.url))
+    if data.kind == SourceKind.OPENDATA:
+        opendata.check_url(str(data.url))
     source = Source(
         **data.model_dump(exclude={"url"}), url=str(data.url), next_check_at=datetime.now(UTC)
     )

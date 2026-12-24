@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import SessionLocal, engine
 from app.dto.admin import SourceIn, SourcePatch
+from app.dto.collect import ExtractedEvent
 from app.exceptions import AppError, BadRequest, Conflict, NotFound
 from app.models import (
     Base,
@@ -31,7 +32,7 @@ from app.models import (
     Source,
     SourceKind,
 )
-from app.services import admin, imports
+from app.services import admin, details, imports
 from app.services.collect.extract import parse_datetime
 
 DISPLAY_TIMEZONE = ZoneInfo("Africa/Algiers")
@@ -113,17 +114,30 @@ async def cmd_source_add(session: AsyncSession, args: argparse.Namespace) -> Non
     print("Ajoutee : premiere visite dans la minute si le worker tourne")
 
 
-async def cmd_sources_import(session: AsyncSession, args: argparse.Namespace) -> None:
+def read_csv(path: Path) -> list[dict[str, str]]:
     try:
-        with args.file.open(newline="", encoding="utf-8") as file:
-            items = [
-                SourceIn.model_validate({k: v for k, v in row.items() if k and v})
-                for row in csv.DictReader(file)
-            ]
+        with path.open(newline="", encoding="utf-8") as file:
+            return [{k: v for k, v in row.items() if k and v} for row in csv.DictReader(file)]
     except (OSError, UnicodeDecodeError) as exc:
-        raise BadRequest(f"Fichier illisible : {args.file}") from exc
+        raise BadRequest(f"Fichier illisible : {path}") from exc
+
+
+async def cmd_sources_import(session: AsyncSession, args: argparse.Namespace) -> None:
+    items = [SourceIn.model_validate(row) for row in read_csv(args.file)]
     added, known = await admin.import_sources(session, items)
     print(f"{added} source(s) ajoutee(s), {known} deja presente(s)")
+
+
+async def cmd_events_import(session: AsyncSession, args: argparse.Namespace) -> None:
+    items = []
+    for row in read_csv(args.file):
+        url = row.get("page_url", "")
+        dates = {k: parse_datetime(row[k], "UTC") for k in ("starts_at", "ends_at") if row.get(k)}
+        items.append(
+            ExtractedEvent.model_validate({"key": url, "registration_url": url} | row | dates)
+        )
+    added, known = await imports.import_events(session, items)
+    print(f"{added} event(s) publie(s), {known} deja connu(s)")
 
 
 async def cmd_source_set(session: AsyncSession, args: argparse.Namespace) -> None:
@@ -161,6 +175,11 @@ async def cmd_show(session: AsyncSession, args: argparse.Namespace) -> None:
     print(f"{'tags':22} {', '.join(t.slug for t in event.tags) or '-'}")
     for doubt in await admin.event_doubts(session, event.id):
         print(f"{'a verifier':22} {clean(doubt)}")
+
+
+async def cmd_details(session: AsyncSession, args: argparse.Namespace) -> None:
+    done = await details.complete_batch(SessionLocal, args.limit)
+    print(f"{done} fiche(s) visitee(s)")
 
 
 async def cmd_approve(session: AsyncSession, args: argparse.Namespace) -> None:
@@ -279,6 +298,8 @@ def build_parser() -> argparse.ArgumentParser:
     source.add_argument("--trusted", action="store_true", help="publier sans moderation")
     several = add("sources-import", cmd_sources_import, "ajouter les sources d'un fichier CSV")
     several.add_argument("file", type=Path)
+    checked = add("events-import", cmd_events_import, "publier une liste d'events verifies (CSV)")
+    checked.add_argument("file", type=Path)
     setting = add("source-set", cmd_source_set, "changer l'etat d'une source", "id")
     setting.add_argument("action", choices=["trust", "untrust", "pause", "resume"])
     add("source-check", cmd_source_check, "visiter une source maintenant", "id")
@@ -303,6 +324,9 @@ def build_parser() -> argparse.ArgumentParser:
     reports = add("reports", cmd_reports, "lister les signalements")
     reports.add_argument("--limit", type=int, default=50)
     add("report-close", cmd_report_close, "marquer un signalement comme traite", "id")
+
+    more = add("details", cmd_details, "completer les fiches depuis les sites officiels")
+    more.add_argument("--limit", type=int, default=5)
 
     poster = add("poster", cmd_poster, "importer une affiche")
     poster.add_argument("file", type=Path)

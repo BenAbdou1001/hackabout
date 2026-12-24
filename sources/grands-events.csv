@@ -1,0 +1,82 @@
+name,url,kind,timezone,is_trusted
+Web Summit Lisbon,https://websummit.com/,page,UTC,true
+Web Summit Qatar,https://qatar.websummit.com/,page,UTC,true
+Web Summit Rio,https://rio.websummit.com/,page,UTC,true
+Web Summit Vancouver,https://vancouver.websummit.com/,page,UTC,true
+CES,https://www.ces.tech/,page,UTC,true
+MWC Barcelona,https://www.mwcbarcelona.com/,page,UTC,true
+MWC Shanghai,https://www.mwcshanghai.com/,page,UTC,true
+MWC Doha,https://www.mwcdoha.com/,page,UTC,true
+MWC Kigali,https://www.mwckigali.com/,page,UTC,true
+GITEX Global,https://www.gitex.com/,page,UTC,true
+Slush,https://slush.org/,page,UTC,true
+LEAP,https://onegiantleap.com/,page,UTC,true
+Black Hat MEA,https://blackhatmea.com/,page,UTC,true
+Africa Tech Festival,https://africatechfestival.com/,page,UTC,true
+Deep Learning Indaba,https://deeplearningindaba.com/2027/,page,UTC,true
+Moonshot by TechCabal,https://moonshot.techcabal.com/,page,UTC,true
+Seamless Middle East,https://www.terrapinn.com/exhibition/seamless-middle-east/,page,UTC,true
+AWS re:Invent,https://aws.amazon.com/events/reinvent/,page,UTC,true
+Google I/O,https://io.google/,page,UTC,true
+Google Cloud Next,https://www.googlecloudevents.com/next-vegas,page,UTC,true
+Microsoft Build,https://build.microsoft.com/,page,UTC,true
+Microsoft Ignite,https://ignite.microsoft.com/,page,UTC,true
+Apple WWDC,https://developer.apple.com/wwdc/,page,UTC,true
+NVIDIA GTC,https://www.nvidia.com/gtc/,page,UTC,true
+GitHub Universe,https://githubuniverse.com/,page,UTC,true
+Dreamforce,https://www.salesforce.com/dreamforce/,page,UTC,true
+Snowflake Summit,https://www.snowflake.com/en/summit/,page,UTC,true
+Data + AI Summit,https://www.databricks.com/dataaisummit,page,UTC,true
+Adobe Summit,https://summit.adobe.com/,page,UTC,true
+Cisco Live,https://www.ciscolive.com/,page,UTC,true
+Red Hat Summit,https://www.redhat.com/en/summit,page,UTC,true
+SXSW,https://www.sxsw.com/,page,UTC,true
+SXSW London,https://www.sxswlondon.com/,page,UTC,true
+London Tech Week,https://londontechweek.com/,page,UTC,true
+TNW Conference,https://thenextweb.com/conference,page,UTC,true
+IFA Berlin,https://www.ifa-berlin.com/,page,UTC,true
+Hannover Messe,https://www.hannovermesse.de/en/,page,UTC,true
+Bits & Pretzels,https://www.bitsandpretzels.com/,page,UTC,true
+CEATEC,https://www.ceatec.com/en/,page,UTC,true
+Tokyo Game Show,https://tgs.cesa.or.jp/en/,page,UTC,true
+Bengaluru Tech Summit,https://www.bengalurutechsummit.com/,page,UTC,true
+SusHi Tech Tokyo,https://sushitech-startup.metro.tokyo.lg.jp/en/,page,UTC,true
+Tech in Asia Conference,https://conference.techinasia.com/,page,UTC,true
+ATxSummit / Asia Tech x Singapore,https://asiatechxsg.com/,page,UTC,true
+SWITCH Singapore,https://www.switchsg.org/,page,UTC,true
+WAIC Shanghai,https://www.worldaic.com.cn/,page,UTC,true
+South Summit,https://www.southsummit.io/,page,UTC,true
+4YFN,https://www.4yfn.com/,page,UTC,true
+Big Data LDN,https://www.bigdataldn.com/,page,UTC,true
+AI & Big Data Expo,https://www.ai-expo.net/,page,UTC,true
+World Summit AI,https://worldsummit.ai/,page,UTC,true
+RAISE Summit,https://www.raisesummit.com/,page,UTC,true
+Ai4,https://ai4.io/,page,UTC,true
+NeurIPS,https://neurips.cc/,page,UTC,true
+ICML,https://icml.cc/,page,UTC,true
+ICLR,https://iclr.cc/,page,UTC,true
+CVPR,https://cvpr.thecvf.com/,page,UTC,true
+RSA Conference,https://www.rsaconference.com/usa,page,UTC,true
+Forum INCYBER,https://europe.forum-incyber.com/en/,page,UTC,true
+Infosecurity Europe,https://www.infosecurityeurope.com/,page,UTC,true
+Chaos Communication Congress,https://events.ccc.de/,page,UTC,true
+FOSDEM,https://fosdem.org/2027/,page,UTC,true
+Consensus,https://consensus.coindesk.com/,page,UTC,true
+TOKEN2049 Dubai,https://www.dubai.token2049.com/,page,UTC,true
+TOKEN2049 Singapore,https://www.asia.token2049.com/,page,UTC,true
+EthCC,https://ethcc.io/,page,UTC,true
+Devcon,https://devcon.org/en/,page,UTC,true
+Paris Blockchain Week,https://www.parisblockchainweek.com/,page,UTC,true
+Money20/20 USA,https://us.money2020.com/,page,UTC,true
+Money20/20 Europe,https://europe.money2020.com/,page,UTC,true
+GDC,https://gdconf.com/,page,UTC,true
+Gamescom,https://www.gamescom.global/en,page,UTC,true
+SIGGRAPH,https://s2027.siggraph.org/,page,UTC,true
+Bett,https://www.bettshow.com/,page,UTC,true
+Women in Tech Global Conference,https://www.womentech.net/women-tech-conference,page,UTC,true
+Campus Party Brasil,https://brasil.campus-party.org/,page,UTC,true
+Latitude59,https://latitude59.ee/,page,UTC,true
+Startup Grind Global,https://www.startupgrind.com/conference/,page,UTC,true
+Upstream Festival,https://upstreamfestival.com/,page,UTC,true
+Wolves Summit,https://www.wolvessummit.com/,page,UTC,true
+Arctic15,https://arctic15.com/,page,UTC,true

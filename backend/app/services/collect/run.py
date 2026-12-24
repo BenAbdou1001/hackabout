@@ -13,7 +13,7 @@ from app.config import settings
 from app.dto.collect import ExtractedEvent
 from app.logger import logger
 from app.models import Event, EventLink, SeenPost, Source, SourceKind, Tag
-from app.services.collect import dzevent, instagram
+from app.services.collect import dzevent, instagram, opendata, site, sitemap
 from app.services.collect.extract import events_from_html, events_from_ics, links_from_html
 from app.services.collect.fetcher import Fetcher, FetchError, NotReady
 from app.services.collect.ingest import ingest
@@ -33,6 +33,7 @@ class Visit:
     skipped_past: int = 0
     already_read: int = 0
     read_keys: set[str] = field(default_factory=set)
+    more: bool = False  # il reste des pages a lire
     not_modified: bool = False
     etag: str | None = None
     last_modified: str | None = None
@@ -45,6 +46,8 @@ class Visit:
 async def visit(source: Source, known: list[EventLink], fetcher: Fetcher) -> Visit:
     if source.kind == SourceKind.DZEVENT:
         return Visit(events=await dzevent.fetch_events(source.url, source.timezone, fetcher))
+    if source.kind == SourceKind.OPENDATA:
+        return Visit(events=await opendata.fetch_events(source.url, fetcher))
     single = source.follow_links is None
     # Sur une page de liste, un 304 ne dit rien des fiches : on relit toujours la liste.
     page = await fetcher.get(
@@ -122,6 +125,35 @@ async def visit_instagram(
     )
 
 
+async def visit_sitemap(source: Source, seen: set[str], fetcher: Fetcher) -> Visit:
+    reading = await sitemap.read_pages(source.url, source.timezone, seen, fetcher)
+    return Visit(
+        events=reading.events,
+        unchanged_keys=reading.listed - {e.key for e in reading.events},
+        read_keys=reading.read_keys,
+        more=reading.more,
+    )
+
+
+async def visit_page(
+    source: Source,
+    known: list[EventLink],
+    seen: set[str],
+    tag_slugs: list[str],
+    fetcher: Fetcher,
+) -> Visit:
+    event, fingerprint = await site.read_official_page(
+        source.url, source.timezone, seen, tag_slugs, fetcher
+    )
+    return Visit(
+        events=[event] if event else [],
+        # Un site refait ou illisible n'annonce pas une annulation.
+        unchanged_keys={link.key for link in known},
+        already_read=1,
+        read_keys={fingerprint} if fingerprint else set(),
+    )
+
+
 def next_interval(current: int, changed: bool, event_soon: bool) -> int:
     """Plus souvent quand ca bouge ou qu'un event approche, plus rarement sinon."""
     if event_soon:
@@ -153,6 +185,10 @@ async def check_source(
     async def run(fetcher: Fetcher) -> Visit:
         if source.kind == SourceKind.INSTAGRAM:
             return await visit_instagram(source, known, seen, tag_slugs, fetcher)
+        if source.kind == SourceKind.PAGE:
+            return await visit_page(source, known, seen, tag_slugs, fetcher)
+        if source.kind == SourceKind.SITEMAP:
+            return await visit_sitemap(source, seen, fetcher)
         return await visit(source, known, fetcher)
 
     try:
@@ -192,7 +228,7 @@ async def check_source(
         source.etag, source.last_modified = result.etag, result.last_modified
         source.interval_hours = next_interval(source.interval_hours, changed, soon is not None)
         source.last_checked_at = now
-        source.next_check_at = now + timedelta(hours=source.interval_hours)
+        source.next_check_at = now + timedelta(hours=1 if result.more else source.interval_hours)
         source.consecutive_failures, source.last_error = 0, None
     logger.info("%s : %d event(s), change=%s", source.name, len(result.events), changed)
 

@@ -29,12 +29,15 @@ class ExtractedEvent(BaseModel):
     team_max: int | None = None
     level: EventLevel | None = None
     language: str | None = None
+    eligibility: str | None = None
+    open_to_all: bool | None = None
     prizes: str | None = None
     sponsors: str | None = None
     organizer_name: str | None = None
     organizer_url: str | None = None
     organizer_logo_url: str | None = None
     image_url: str | None = None
+    ai_fields: list[str] | None = None  # remplis par un modele
     cancelled: bool = False
     tags: list[str] = []
     doubts: list[str] = []  # points a verifier, signales par le modele

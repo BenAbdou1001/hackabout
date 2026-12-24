@@ -46,6 +46,17 @@ def _same_start(a: str, b: str) -> bool:
     return a == b or (len(short) >= 3 and long[: len(short)] == short)
 
 
+def _same_page(a: str | None, b: str | None) -> bool:
+    def simple(url: str | None) -> str:
+        return re.sub(r"^https?://(www\.)?|[?#].*$", "", url or "").rstrip("/").lower()
+
+    return bool(simple(a)) and simple(a) == simple(b)
+
+
+def _without_year(title: str) -> str:
+    return re.sub(r"\b(20\d\d|\d\d)\b", " ", title).strip()
+
+
 def _columns(data: ExtractedEvent) -> dict[str, Any]:
     return {k: v for k, v in data.model_dump().items() if k not in NOT_COLUMNS}
 
@@ -64,19 +75,27 @@ async def find_duplicate(
     nearby = await session.scalars(
         select(Event).where(
             func.abs(func.extract("epoch", Event.starts_at - data.starts_at)) < 24 * 3600,
-            Event.status != EventStatus.REJECTED,
         )
     )
     title, possible = normalize_title(data.title), None
     for event in nearby:
+        rejected = event.status == EventStatus.REJECTED
         if data.country_code and event.country_code and data.country_code != event.country_code:
             continue
         other = normalize_title(event.title)
         cities = [normalize_title(c) for c in (data.city, event.city) if c]
         same_city = len(cities) == 2 and cities[0] == cities[1]
+        # "Alger" et "Algiers" se ressemblent, "Lagos" et "Abuja" non.
+        far = len(cities) == 2 and SequenceMatcher(None, *cities).ratio() < 0.6
         both_online = data.format == event.format == EventFormat.ONLINE
         if title == other and (same_city or both_online):
             return event, None
+        # Meme site officiel, meme jour et un mot du titre en commun.
+        words = set(_without_year(title).split()) & set(_without_year(other).split())
+        if words and _same_page(data.registration_url, event.registration_url):
+            return event, None
+        if rejected or far:
+            continue
         if _same_start(title, other) or SequenceMatcher(None, title, other).ratio() >= 0.8:
             possible = possible or event
     return None, possible

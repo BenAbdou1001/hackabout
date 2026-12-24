@@ -20,14 +20,22 @@ from app.services.collect.extract import clean_text, parse_country, parse_dateti
 
 MAX_TEXT = 100_000
 
-SYSTEM = """Tu lis des annonces d'evenements tech (affiches, legendes, pages web), surtout en \
-Algerie et en Afrique, en francais, arabe, anglais ou darja. Tu remplis une fiche.
+SYSTEM = """Tu lis des annonces d'evenements tech (affiches, legendes, pages web), du monde \
+entier et dans toutes les langues, darja comprise. Tu remplis une fiche.
 
 - Ne rapporte que ce qui est ecrit. Une information absente vaut null, jamais une supposition.
 - Garde le titre dans sa langue d'origine.
 - Dates au format ISO local, sans fuseau : 2027-03-14T09:00, ou 2027-03-14 sans heure connue.
 - Si l'annee n'est pas ecrite, prends la prochaine date possible et signale-le dans `doubts`.
 - `is_free` vaut true seulement si la gratuite est ecrite.
+- `price` : le billet le moins cher vendu a tout public, hors tarif etudiant ou groupe. Les autres \
+tarifs et ce que le billet comprend vont dans `price_includes`, en une ou deux phrases.
+- `eligibility` : la condition pour participer, si elle est ecrite (professionnels du secteur, \
+etudiants, femmes, age minimum, sur invitation ou sur candidature...). Une phrase qui decrit \
+seulement le public habituel n'est pas une condition : null.
+- `open_to_all` : false des qu'une condition reserve l'event a un groupe (professionnels compris), \
+true seulement s'il est ecrit que tout le monde peut venir, sinon null. L'age ne compte pas.
+- Si la page montre plusieurs editions, prends la prochaine a venir. `description` : trois phrases.
 - `country` : code ISO a deux lettres, s'il est ecrit ou si la ville ne laisse aucun doute.
 - `doubts` : en francais, chaque point illisible, ambigu ou deduit, pour le moderateur.
 - `is_tech_event` vaut false si ce n'est pas l'annonce d'un evenement tech a venir : bilan, \
@@ -57,6 +65,8 @@ class PosterReading(BaseModel):
     team_max: int | None
     level: EventLevel | None
     language: str | None
+    eligibility: str | None
+    open_to_all: bool | None
     prizes: str | None
     sponsors: str | None
     organizer_name: str | None
@@ -174,6 +184,11 @@ async def read_text(
     return await _ask([{"type": "text", "text": f"<page>\n{text}\n</page>"}], tag_slugs, published)
 
 
+def filled_fields(event: ExtractedEvent) -> list[str]:
+    ignored = {"key", "page_url", "tags", "doubts", "cancelled", "ai_fields", "image_url"}
+    return sorted(k for k, v in event.model_dump().items() if v is not None and k not in ignored)
+
+
 def to_event(reading: PosterReading, key: str, page_url: str, timezone: str) -> ExtractedEvent:
     title = clean_text(reading.title)
     if not reading.is_tech_event or not title:
@@ -205,6 +220,8 @@ def to_event(reading: PosterReading, key: str, page_url: str, timezone: str) -> 
         team_max=reading.team_max,
         level=reading.level,
         language=(reading.language or "")[:50] or None,
+        eligibility=clean_text(reading.eligibility),
+        open_to_all=reading.open_to_all,
         prizes=reading.prizes,
         sponsors=reading.sponsors,
         organizer_name=clean_text(reading.organizer_name),

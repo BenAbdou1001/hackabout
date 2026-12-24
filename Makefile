@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 .PHONY: help setup up down logs ps migrate migration test lint check \
         sources sources-import source-add source-set source-check pending show approve reject merge \
-        changes change edit feature reports report-close poster link
+        changes change edit details events-import feature reports report-close poster link
 
 # Lance depuis la racine : les chemins de fichiers restent ceux du terminal.
 # Protege les apostrophes : name="GDG M'Sila"
@@ -98,3 +98,9 @@ poster: ## Importe une affiche (file= [source=])
 
 link: ## Importe un event depuis une page (url=)
 	@$(CLI) link $(call q,$(url))
+
+details: ## Complete des fiches depuis les sites officiels (limit=)
+	@$(CLI) details $(if $(limit),--limit $(call q,$(limit)))
+
+events-import: ## Publie une liste d'events verifies a la main (file=)
+	@$(CLI) events-import $(call q,$(file))
