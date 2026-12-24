@@ -321,3 +321,19 @@ async def test_rejected_event_does_not_come_back(world, visit, rows, session):
     await visit(await world(other, "opendata"), server({other: [item]}))
     [event] = await rows(Event)
     assert event.status == EventStatus.REJECTED
+
+
+@pytest.mark.parametrize(
+    ("name", "city", "count"),
+    [
+        ("DeveloperWeek", "Paris", 1),
+        ("Developer Week 2027", "Lyon", 2),
+        ("Developer Day", "Paris", 2),
+    ],
+)
+async def test_year_and_spaces_do_not_make_another_event(world, visit, rows, name, city, count):
+    items = [conference("Developer Week"), conference(name, city=city, hyperlink="https://x.test")]
+    await visit(await world(DEV, "opendata"), server({DEV: items}))
+    events = await rows(Event)
+    assert len(events) == count
+    assert all(e.ai_fields is None for e in events)

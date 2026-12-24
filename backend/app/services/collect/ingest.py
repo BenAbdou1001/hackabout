@@ -53,6 +53,11 @@ def _same_page(a: str | None, b: str | None) -> bool:
     return bool(simple(a)) and simple(a) == simple(b)
 
 
+def _core(title: str) -> str:
+    """ "Mobile Makers 2027", "Mobile Makers" et "MobileMakers" designent le meme event."""
+    return re.sub(r"20\d\d|\W", "", title)
+
+
 def _without_year(title: str) -> str:
     return re.sub(r"\b(20\d\d|\d\d)\b", " ", title).strip()
 
@@ -88,7 +93,7 @@ async def find_duplicate(
         # "Alger" et "Algiers" se ressemblent, "Lagos" et "Abuja" non.
         far = len(cities) == 2 and SequenceMatcher(None, *cities).ratio() < 0.6
         both_online = data.format == event.format == EventFormat.ONLINE
-        if title == other and (same_city or both_online):
+        if _core(title) == _core(other) != "" and (same_city or both_online):
             return event, None
         # Meme site officiel, meme jour et un mot du titre en commun.
         words = set(_without_year(title).split()) & set(_without_year(other).split())

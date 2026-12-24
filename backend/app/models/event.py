@@ -102,7 +102,7 @@ class Event(TimestampMixin, Base):
     source_url: Mapped[str | None] = mapped_column(Text)
 
     # Champs completes par un modele depuis le site officiel : a afficher comme "a verifier".
-    ai_fields: Mapped[list[str] | None] = mapped_column(JSONB)
+    ai_fields: Mapped[list[str] | None] = mapped_column(JSONB(none_as_null=True))
     details_checked_at: Mapped[datetime | None]
 
     # Compte qui gere la fiche, si elle a ete soumise par un organisateur.
