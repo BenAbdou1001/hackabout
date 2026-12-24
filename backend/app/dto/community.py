@@ -70,6 +70,9 @@ class EventFields(BaseModel):
     registration_url: WebLink | None = None
     team_min: Annotated[int, Field(ge=1, le=100)] | None = None
     team_max: Annotated[int, Field(ge=1, le=100)] | None = None
+    capacity: Annotated[int, Field(ge=1, le=1_000_000)] | None = None
+    eligibility: Annotated[str, _text(1000)] | None = None
+    open_to_all: bool | None = None
     level: EventLevel | None = None
     language: Annotated[str, _text(50)] | None = None
     prizes: Annotated[str, _text(5000)] | None = None
@@ -87,7 +90,7 @@ class EventSubmission(EventFields):
     def check(self) -> "EventSubmission":
         check_consistency(self.model_dump())
         if self.format != EventFormat.ONLINE and not self.country_code:
-            raise ValueError("Le pays est obligatoire, sauf pour un event en ligne")
+            raise ValueError("Country is required unless the event is online")
         return self
 
 
@@ -100,7 +103,7 @@ class EventEdit(EventFields):
     @model_validator(mode="after")
     def keep_a_date(self) -> "EventEdit":
         if "starts_at" in self.model_fields_set and self.starts_at is None:
-            raise ValueError("La date de debut ne peut pas etre retiree")
+            raise ValueError("The start date cannot be removed")
         return self
 
 
@@ -108,14 +111,14 @@ def check_consistency(values: dict[str, Any]) -> None:
     start, end = values.get("starts_at"), values.get("ends_at")
     deadline = values.get("registration_deadline")
     if start and end and end < start:
-        raise ValueError("La fin est avant le debut")
+        raise ValueError("The event ends before it starts")
     if deadline and (end or start) and deadline > (end or start):
-        raise ValueError("L'inscription ferme apres la fin de l'event")
+        raise ValueError("Registration closes after the event ends")
     if values.get("is_free") and values.get("price"):
-        raise ValueError("Un event gratuit n'a pas de prix")
+        raise ValueError("A free event cannot have a price")
     low, high = values.get("team_min"), values.get("team_max")
     if low and high and low > high:
-        raise ValueError("Taille d'equipe minimum superieure au maximum")
+        raise ValueError("Minimum team size is larger than the maximum")
 
 
 class MyEventOut(EventOut):
@@ -126,6 +129,7 @@ class NotificationEvent(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
+    slug: str
     title: str
     starts_at: datetime | None
 

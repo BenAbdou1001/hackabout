@@ -3,7 +3,7 @@ from typing import Any
 
 class AppError(Exception):
     code = 500
-    message = "Erreur interne"
+    message = "Something went wrong"
 
     def __init__(self, message: str | None = None, extra_details: dict[str, Any] | None = None):
         self.message = message or self.message
@@ -13,34 +13,34 @@ class AppError(Exception):
 
 class Unauthorized(AppError):
     code = 401
-    message = "Connexion requise"
+    message = "Please log in"
 
 
 class Forbidden(AppError):
     code = 403
-    message = "Acces refuse"
+    message = "Access denied"
 
 
 class TooManyRequests(AppError):
     code = 429
-    message = "Trop d'essais, reessaie plus tard"
+    message = "Too many attempts, please try again later"
 
 
 class NotFound(AppError):
     code = 404
-    message = "Introuvable"
+    message = "Not found"
 
 
 class Conflict(AppError):
     code = 409
-    message = "Conflit"
+    message = "Conflict"
 
 
 class BadRequest(AppError):
     code = 400
-    message = "Requete invalide"
+    message = "Invalid request"
 
 
 class ServiceUnavailable(AppError):
     code = 503
-    message = "Service indisponible"
+    message = "Service unavailable"

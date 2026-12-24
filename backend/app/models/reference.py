@@ -8,8 +8,10 @@ class Country(Base):
     __tablename__ = "countries"
 
     code: Mapped[str] = mapped_column(String(2), primary_key=True)  # ISO 3166-1 alpha-2
-    name: Mapped[str] = mapped_column(String(100))
+    name: Mapped[str] = mapped_column(String(100))  # en anglais, comme le site
+    name_fr: Mapped[str] = mapped_column(String(100))
     region: Mapped[str] = mapped_column(String(20), index=True)
+    subregion: Mapped[str] = mapped_column(String(30))
 
 
 class Tag(Base):

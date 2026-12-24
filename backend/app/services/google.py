@@ -37,7 +37,7 @@ def safe_path(path: str) -> str:
 def start(next_path: str) -> tuple[str, str]:
     """(adresse Google, jeton de suivi a garder en cookie)."""
     if not (settings.GOOGLE_CLIENT_ID and settings.GOOGLE_CLIENT_SECRET):
-        raise ServiceUnavailable("Connexion Google non configuree")
+        raise ServiceUnavailable("Google sign-in is not available")
     state, nonce, verifier = (secrets.token_urlsafe(32) for _ in range(3))
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest())
     query = urlencode(
@@ -67,11 +67,11 @@ def read_flow(cookie: str | None, state: str) -> dict[str, str]:
     try:
         flow = jwt.decode(cookie or "", settings.JWT_SECRET, algorithms=[ALGORITHM])
     except jwt.InvalidTokenError as exc:
-        raise BadRequest("Connexion Google expiree, recommence") from exc
+        raise BadRequest("Google sign-in expired, please try again") from exc
     if flow.get("type") != "google" or not secrets.compare_digest(
         flow["state"].encode(), state.encode()
     ):
-        raise BadRequest("Connexion Google invalide, recommence")
+        raise BadRequest("Google sign-in failed, please try again")
     return flow
 
 
@@ -91,10 +91,10 @@ async def exchange_code(code: str, verifier: str) -> str:
             )
             if response.status_code != 200:
                 logger.warning("Google a refuse le code : HTTP %s", response.status_code)
-                raise BadRequest("Google a refuse la connexion, recommence")
+                raise BadRequest("Google refused the sign-in, please try again")
             return response.json()["id_token"]
     except (httpx.HTTPError, ValueError, KeyError) as exc:
-        raise ServiceUnavailable("Google est injoignable") from exc
+        raise ServiceUnavailable("Google is unreachable") from exc
 
 
 def read_identity(id_token: str, nonce: str) -> dict:
@@ -115,11 +115,11 @@ def read_identity(id_token: str, nonce: str) -> dict:
             leeway=30,
         )
     except jwt.InvalidTokenError as exc:
-        raise BadRequest("Reponse de Google invalide") from exc
+        raise BadRequest("Invalid response from Google") from exc
     if claims.get("nonce") != nonce:
-        raise BadRequest("Reponse de Google invalide")
+        raise BadRequest("Invalid response from Google")
     if not claims.get("email") or claims.get("email_verified") is not True:
-        raise BadRequest("L'email de ce compte Google n'est pas verifie")
+        raise BadRequest("This Google account's email is not verified")
     return claims
 
 
@@ -129,7 +129,7 @@ async def sign_in(session: AsyncSession, claims: dict) -> Tokens:
     if user is None:
         user = await session.scalar(select(User).where(User.email == email))
         if user is not None and user.google_sub is not None:
-            raise BadRequest("Cet email est deja lie a un autre compte Google")
+            raise BadRequest("This email is already linked to another Google account")
         if user is None:
             name = str(claims.get("name") or email.split("@")[0])[:120]
             user = User(email=email, full_name=name)

@@ -337,3 +337,37 @@ async def test_year_and_spaces_do_not_make_another_event(world, visit, rows, nam
     events = await rows(Event)
     assert len(events) == count
     assert all(e.ai_fields is None for e in events)
+
+
+async def test_readable_address(api, published):
+    event = await published(title="DevFest Alger 2027 : l'été !")
+    assert event.slug.startswith("devfest-alger-2027-l-ete-")
+    by_slug = (await api.get(f"/events/{event.slug}")).json()
+    assert by_slug == (await api.get(f"/events/{event.id}")).json()
+    assert (await api.get("/events/inconnu")).status_code == 404
+    other = await published(title="مؤتمر")
+    assert other.slug.startswith("event-")
+    hidden = await published(title="Cache", status=EventStatus.PENDING)
+    assert (await api.get(f"/events/{hidden.slug}")).status_code == 404
+
+
+async def test_country_page(api, published, session):
+    await published(country_code="DZ", type="hackathon", capacity=200)
+    await published(country_code="DZ", type="hackathon")
+    old = await published(country_code="DZ", type="meetup")
+    old.created_at = datetime.now(UTC) - timedelta(days=5)
+    await session.commit()
+    await published(country_code="DZ", starts_at=DAY - timedelta(days=90))
+    await published(country_code="DZ", status=EventStatus.PENDING)
+
+    page = (await api.get("/countries/dz")).json()
+    assert (page["name"], page["subregion"]) == ("Algeria", "North Africa")
+    assert (page["upcoming_events"], page["new_events"]) == (3, 2)
+    assert page["by_type"] == {"hackathon": 2, "meetup": 1}
+    assert (await api.get("/countries/zz")).status_code == 404
+
+    [first, *_] = (await api.get("/countries")).json()
+    assert (first["code"], first["new_events"]) == ("DZ", 2)
+    for region, total in (("mena", 3), ("africa", 3), ("middle_east", 0)):
+        found = (await api.get("/events", params={"region": region})).json()
+        assert found["total"] == total

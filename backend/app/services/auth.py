@@ -145,7 +145,7 @@ async def close_all_sessions(
 
 async def _check_country(session: AsyncSession, code: str | None) -> None:
     if code and await session.get(Country, code) is None:
-        raise BadRequest("Pays inconnu")
+        raise BadRequest("Unknown country")
 
 
 async def register(session: AsyncSession, data: RegisterIn, ip: str) -> tuple[User, Tokens]:
@@ -161,7 +161,7 @@ async def register(session: AsyncSession, data: RegisterIn, ip: str) -> tuple[Us
     try:
         await session.flush()
     except IntegrityError as exc:
-        raise Conflict("Cet email a deja un compte") from exc
+        raise Conflict("An account already exists with this email") from exc
     return user, await open_session(session, user)
 
 
@@ -171,7 +171,7 @@ async def login(session: AsyncSession, data: LoginIn, ip: str) -> tuple[User, To
     await rate_limit.hit(session, "login-ip", ip, 100)
     user = await session.scalar(select(User).where(User.email == data.email))
     if not await verify_password(data.password, user.password_hash if user else None) or not user:
-        raise Unauthorized("Email ou mot de passe incorrect")
+        raise Unauthorized("Incorrect email or password")
     if user.password_hash and _hasher.check_needs_rehash(user.password_hash):
         user.password_hash = await hash_password(data.password)
     return user, await open_session(session, user)
@@ -191,7 +191,7 @@ async def _confirm_password(session: AsyncSession, user: User, password: str | N
         return  # compte Google sans mot de passe
     await rate_limit.hit(session, "confirm", str(user.id), 10)
     if not await verify_password(password or "", user.password_hash):
-        raise Forbidden("Mot de passe incorrect")
+        raise Forbidden("Incorrect password")
 
 
 async def change_password(

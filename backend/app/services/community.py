@@ -45,21 +45,21 @@ RECHECK_AFTER = timedelta(hours=1)
 
 
 async def _public_event(session: AsyncSession, event_id: uuid.UUID) -> Event:
-    event = await events_repo.get_public_event(session, event_id)
+    event = await events_repo.get_public_event(session, str(event_id))
     if event is None:
-        raise NotFound("Evenement introuvable")
+        raise NotFound("Event not found")
     return event
 
 
 async def _check_country(session: AsyncSession, code: str | None) -> None:
     if code and await session.get(Country, code) is None:
-        raise BadRequest("Pays inconnu")
+        raise BadRequest("Unknown country")
 
 
 async def _load_tags(session: AsyncSession, slugs: list[str]) -> list[Tag]:
     tags = list(await session.scalars(select(Tag).where(Tag.slug.in_(slugs))))
     if len(tags) != len(set(slugs)):
-        raise BadRequest("Tag inconnu")
+        raise BadRequest("Unknown tag")
     return tags
 
 
@@ -128,14 +128,14 @@ async def report_event(
 async def get_organizer(session: AsyncSession, organizer_id: uuid.UUID) -> Organizer:
     organizer = await session.get(Organizer, organizer_id)
     if organizer is None:
-        raise NotFound("Organisateur introuvable")
+        raise NotFound("Organizer not found")
     return organizer
 
 
 async def my_organizer(session: AsyncSession, user: User) -> Organizer:
     organizer = await session.scalar(select(Organizer).where(Organizer.user_id == user.id))
     if organizer is None:
-        raise NotFound("Aucun profil d'organisateur")
+        raise NotFound("No organizer profile")
     return organizer
 
 
@@ -160,7 +160,7 @@ async def _organizer_for_events(session: AsyncSession, user: User) -> Organizer:
     try:
         return await my_organizer(session, user)
     except NotFound as exc:
-        raise Forbidden("Cree d'abord ton profil d'organisateur") from exc
+        raise Forbidden("Create your organizer profile first") from exc
 
 
 async def _my_event(session: AsyncSession, user: User, event_id: uuid.UUID) -> Event:
@@ -171,7 +171,7 @@ async def _my_event(session: AsyncSession, user: User, event_id: uuid.UUID) -> E
         .with_for_update(of=Event)
     )
     if event is None:
-        raise NotFound("Evenement introuvable")
+        raise NotFound("Event not found")
     return event
 
 
@@ -238,7 +238,7 @@ async def edit_event(
     champ par champ, et reste visible telle quelle en attendant."""
     event = await _my_event(session, user, event_id)
     if event.status in (EventStatus.REJECTED, EventStatus.CANCELLED):
-        raise Conflict("Cet event ne peut plus etre modifie")
+        raise Conflict("This event can no longer be edited")
     values = data.model_dump(exclude_unset=True)
     slugs = values.pop("tags", None)
     tags = None if slugs is None else await _load_tags(session, slugs)
@@ -249,7 +249,7 @@ async def edit_event(
     except ValueError as exc:
         raise BadRequest(str(exc)) from exc
     if merged["format"] != EventFormat.ONLINE and not merged["country_code"]:
-        raise BadRequest("Le pays est obligatoire, sauf pour un event en ligne")
+        raise BadRequest("Country is required unless the event is online")
 
     if event.status == EventStatus.PENDING:
         for field, value in values.items():
@@ -295,7 +295,7 @@ async def cancel_event(session: AsyncSession, user: User, event_id: uuid.UUID) -
     """Prend effet tout de suite : mieux vaut prevenir trop tot que trop tard."""
     event = await _my_event(session, user, event_id)
     if event.status not in (EventStatus.PUBLISHED, EventStatus.TO_CONFIRM):
-        raise Conflict("Seul un event publie peut etre annule")
+        raise Conflict("Only a published event can be cancelled")
     session.add(
         EventChange(
             event_id=event.id,
@@ -314,6 +314,6 @@ async def cancel_event(session: AsyncSession, user: User, event_id: uuid.UUID) -
 async def withdraw_event(session: AsyncSession, user: User, event_id: uuid.UUID) -> None:
     event = await _my_event(session, user, event_id)
     if event.status not in (EventStatus.PENDING, EventStatus.REJECTED):
-        raise Conflict("Un event publie s'annule, il ne se supprime pas")
+        raise Conflict("A published event can be cancelled, not deleted")
     await session.delete(event)
     await session.commit()

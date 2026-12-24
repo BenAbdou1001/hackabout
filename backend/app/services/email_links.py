@@ -33,9 +33,9 @@ def _read(token: str, kind: str) -> dict:
             options={"require": ["exp", "sub", "type"]},
         )
     except jwt.InvalidTokenError as exc:
-        raise BadRequest("Lien invalide ou expire") from exc
+        raise BadRequest("This link is invalid or has expired") from exc
     if claims["type"] != kind:
-        raise BadRequest("Lien invalide ou expire")
+        raise BadRequest("This link is invalid or has expired")
     return claims
 
 
@@ -54,12 +54,12 @@ def _link(path: str, token: str) -> str:
 
 
 async def send_verification(user: User) -> None:
-    link = _link("/verifier-email", _token(user, "verify", VERIFY_LIFETIME))
+    link = _link("/verify-email", _token(user, "verify", VERIFY_LIFETIME))
     await mail.send(
         user.email,
-        "Confirme ton adresse email",
-        f"Bienvenue sur HackGlobe !\n\nConfirme ton adresse avec ce lien, valable 2 jours :\n{link}"
-        "\n\nSi tu n'as pas cree de compte, ignore cet email.\n",
+        "Confirm your email address",
+        f"Welcome to HackGlobe!\n\nConfirm your address with this link, valid for 2 days:\n{link}"
+        "\n\nIf you did not create an account, you can ignore this email.\n",
     )
 
 
@@ -74,7 +74,7 @@ async def verify_email(session: AsyncSession, user: User, token: str) -> User:
     """Il faut aussi etre connecte : sinon, en cliquant, le vrai proprietaire de l'adresse
     validerait le compte qu'un autre a cree avec."""
     if _read(token, "verify")["sub"] != str(user.id):
-        raise BadRequest("Ce lien concerne un autre compte")
+        raise BadRequest("This link belongs to another account")
     user.email_verified = True
     await session.commit()
     return user
@@ -90,10 +90,10 @@ async def send_reset(user: User) -> None:
     token = _token(user, "reset", RESET_LIFETIME, mark=_password_mark(user))
     await mail.send(
         user.email,
-        "Choisis un nouveau mot de passe",
-        "Pour choisir un nouveau mot de passe HackGlobe, ouvre ce lien, valable 1 heure :\n"
-        f"{_link('/nouveau-mot-de-passe', token)}"
-        "\n\nSi tu n'as rien demande, ignore cet email : rien ne change.\n",
+        "Choose a new password",
+        "To choose a new HackGlobe password, open this link, valid for 1 hour:\n"
+        f"{_link('/reset-password', token)}"
+        "\n\nIf you did not ask for this, ignore this email: nothing changes.\n",
     )
 
 
@@ -105,7 +105,7 @@ async def reset_password(session: AsyncSession, data: PasswordReset, ip: str) ->
         select(User).where(User.id == uuid.UUID(claims["sub"])).with_for_update()
     )
     if user is None or claims.get("mark") != _password_mark(user):
-        raise BadRequest("Lien invalide ou expire")
+        raise BadRequest("This link is invalid or has expired")
     user.password_hash = password_hash
     user.email_verified = True  # le lien est arrive dans sa boite
     await close_all_sessions(session, user.id)

@@ -45,7 +45,7 @@ async def refuse_foreign_origins(request: Request, call_next):
     if request.method in UNSAFE_METHODS and origin is not None:
         own = f"{request.url.scheme}://{request.url.netloc}"
         if origin not in (own, *settings.allowed_origins_list):
-            return _error(403, "Origine refusee")
+            return _error(403, "Origin not allowed")
     return await call_next(request)
 
 

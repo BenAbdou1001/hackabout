@@ -1,4 +1,3 @@
-import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Query
@@ -15,6 +14,7 @@ async def list_events(session: SessionDep, filters: Annotated[EventFilters, Quer
     return await service.list_events(session, filters)
 
 
-@router.get("/{event_id}")
-async def get_event(session: SessionDep, event_id: uuid.UUID) -> EventOut:
-    return await service.get_event(session, event_id)
+@router.get("/{ref}")
+async def get_event(session: SessionDep, ref: str) -> EventOut:
+    """`ref` : identifiant ou adresse lisible (slug)."""
+    return await service.get_event(session, ref)

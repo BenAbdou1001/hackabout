@@ -1,5 +1,5 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,6 +8,8 @@ from app.dto.event import EventFilters
 from app.models.event import PUBLIC_STATUSES, Event, EventLevel
 from app.models.reference import Country, Tag
 from app.services.collect.extract import parse_country
+
+NEW_FOR = timedelta(hours=48)
 
 
 def _upcoming() -> ColumnElement[bool]:
@@ -20,11 +22,20 @@ def _escape_like(text: str) -> str:
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+def _in_region(region: str) -> ColumnElement[bool]:
+    if region == "mena":
+        return or_(Country.region == "middle_east", Country.subregion == "North Africa")
+    return Country.region == region
+
+
 def _matches(word: str) -> ColumnElement[bool]:
     pattern = f"%{_escape_like(word)}%"
     columns = (Event.title, Event.description, Event.city, Event.venue, Event.organizer_name)
     found = [column.ilike(pattern, escape="\\") for column in columns]
-    found.append(Event.country.has(Country.name.ilike(pattern, escape="\\")))
+    found += [
+        Event.country.has(name.ilike(pattern, escape="\\"))
+        for name in (Country.name, Country.name_fr)
+    ]
     # "Germany" ou "allemagne" ; les mots courts comme "it" ou "de" sont aussi des codes de pays.
     if (len(word) > 3 or word.lower() in ("usa", "uk")) and (code := parse_country(word)):
         found.append(Event.country_code == code)
@@ -36,7 +47,7 @@ def _conditions(f: EventFilters) -> list[ColumnElement[bool]]:
     if f.country:
         where.append(Event.country_code == f.country.upper())
     if f.region:
-        where.append(Event.country.has(Country.region == f.region))
+        where.append(Event.country.has(_in_region(f.region.lower())))
     if f.type:
         where.append(Event.type == f.type)
     if f.format:
@@ -77,16 +88,22 @@ async def list_events(session: AsyncSession, f: EventFilters) -> tuple[list[Even
     return list(rows), total or 0
 
 
-async def get_public_event(session: AsyncSession, event_id: uuid.UUID) -> Event | None:
-    return await session.scalar(
-        select(Event).where(Event.id == event_id, Event.status.in_(PUBLIC_STATUSES))
-    )
+async def get_public_event(session: AsyncSession, ref: str) -> Event | None:
+    try:
+        same = Event.id == uuid.UUID(ref)
+    except ValueError:
+        same = Event.slug == ref
+    return await session.scalar(select(Event).where(same, Event.status.in_(PUBLIC_STATUSES)))
 
 
-async def countries_with_counts(session: AsyncSession) -> list[tuple[Country, int]]:
+async def countries_with_counts(
+    session: AsyncSession, code: str | None = None
+) -> list[tuple[Country, int, int]]:
+    """(pays, events a venir, dont ajoutes depuis 48 h)."""
     count = func.count(Event.id)
-    rows = await session.execute(
-        select(Country, count)
+    recent = Event.created_at > datetime.now(UTC) - NEW_FOR
+    query = (
+        select(Country, count, count.filter(recent))
         .outerjoin(
             Event,
             and_(
@@ -98,7 +115,19 @@ async def countries_with_counts(session: AsyncSession) -> list[tuple[Country, in
         .group_by(Country.code)
         .order_by(count.desc(), Country.name)
     )
-    return [(country, n) for country, n in rows]
+    if code:
+        query = query.where(Country.code == code)
+    return [(country, total, new) for country, total, new in await session.execute(query)]
+
+
+async def count_by_type(session: AsyncSession, code: str) -> dict[str, int]:
+    rows = await session.execute(
+        select(Event.type, func.count())
+        .where(Event.country_code == code, Event.status.in_(PUBLIC_STATUSES), _upcoming())
+        .group_by(Event.type)
+        .order_by(func.count().desc())
+    )
+    return {type_: total for type_, total in rows}
 
 
 async def list_tags(session: AsyncSession) -> list[Tag]:

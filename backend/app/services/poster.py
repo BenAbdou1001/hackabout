@@ -24,7 +24,9 @@ SYSTEM = """Tu lis des annonces d'evenements tech (affiches, legendes, pages web
 entier et dans toutes les langues, darja comprise. Tu remplis une fiche.
 
 - Ne rapporte que ce qui est ecrit. Une information absente vaut null, jamais une supposition.
-- Garde le titre dans sa langue d'origine.
+- Garde le titre et les noms propres dans leur langue d'origine. Ecris en anglais `description`, \
+`price_includes`, `eligibility`, `prizes` et `language`.
+- `capacity` : nombre de places ou de participants maximum, s'il est annonce.
 - Dates au format ISO local, sans fuseau : 2027-03-14T09:00, ou 2027-03-14 sans heure connue.
 - Si l'annee n'est pas ecrite, prends la prochaine date possible et signale-le dans `doubts`.
 - `is_free` vaut true seulement si la gratuite est ecrite.
@@ -63,6 +65,7 @@ class PosterReading(BaseModel):
     registration_url: str | None
     team_min: int | None
     team_max: int | None
+    capacity: int | None
     level: EventLevel | None
     language: str | None
     eligibility: str | None
@@ -218,6 +221,7 @@ def to_event(reading: PosterReading, key: str, page_url: str, timezone: str) -> 
         registration_url=url,
         team_min=reading.team_min,
         team_max=reading.team_max,
+        capacity=reading.capacity if (reading.capacity or 0) > 0 else None,
         level=reading.level,
         language=(reading.language or "")[:50] or None,
         eligibility=clean_text(reading.eligibility),

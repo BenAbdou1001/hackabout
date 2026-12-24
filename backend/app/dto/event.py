@@ -20,16 +20,23 @@ class CountryOut(BaseModel):
     code: str
     name: str
     region: str
+    subregion: str
 
 
 class CountryWithCount(CountryOut):
     upcoming_events: int
+    new_events: int  # ajoutes depuis 48 h : point qui pulse sur la carte
+
+
+class CountryStats(CountryWithCount):
+    by_type: dict[EventType, int]
 
 
 class EventOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
+    slug: str
     title: str
     description: str | None
     type: EventType
@@ -49,6 +56,7 @@ class EventOut(BaseModel):
     registration_url: str | None
     team_min: int | None
     team_max: int | None
+    capacity: int | None
     level: EventLevel | None
     language: str | None
     eligibility: str | None

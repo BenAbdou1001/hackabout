@@ -10,6 +10,7 @@
 - **Monochrome authority** — Pure black and white with a single accent color used sparingly for interactive elements and CTAs.
 - **Map-driven discovery** — The interactive world map is the hero. Users explore by clicking countries, not by scrolling endless lists.
 - **Information density done right** — Show maximum useful info per event card without feeling cluttered. Every pixel earns its place.
+- **Language** — The site is in English. Event titles stay in their original language.
 
 ---
 
@@ -24,14 +25,14 @@
 | `--bg-tertiary`    | `#E8E8E8` | Hover states, dividers                      |
 | `--text-primary`   | `#0A0A0A` | Headings, body text                         |
 | `--text-secondary` | `#525252` | Descriptions, metadata                      |
-| `--text-tertiary`  | `#8A8A8A` | Placeholders, disabled text                 |
+| `--text-tertiary`  | `#6B6B6B` | Placeholders, disabled text                 |
 | `--border`         | `#D4D4D4` | Card borders, input borders                 |
 | `--border-strong`  | `#0A0A0A` | Active inputs, focused elements             |
 | `--accent`         | `#0A0A0A` | Primary buttons, links, active map regions  |
 | `--accent-hover`   | `#262626` | Button hover                                |
 | `--accent-inverse` | `#FFFFFF` | Text on accent backgrounds                  |
-| `--success`        | `#16A34A` | "Free" badge                                |
-| `--warning`        | `#D97706` | "Paid" badge, deadlines approaching         |
+| `--success`        | `#15803D` | "Free" badge                                |
+| `--warning`        | `#B45309` | "Paid" badge, deadlines approaching         |
 | `--error`          | `#DC2626` | Errors, expired events                      |
 | `--map-default`    | `#E8E8E8` | Inactive countries on map                   |
 | `--map-active`     | `#0A0A0A` | Hovered/selected country                    |
@@ -46,7 +47,7 @@
 | `--bg-tertiary`    | `#1F1F1F` |
 | `--text-primary`   | `#FAFAFA` |
 | `--text-secondary` | `#A3A3A3` |
-| `--text-tertiary`  | `#636363` |
+| `--text-tertiary`  | `#8A8A8A` |
 | `--border`         | `#262626` |
 | `--border-strong`  | `#FAFAFA` |
 | `--accent`         | `#FAFAFA` |
@@ -144,7 +145,9 @@ The core UI element. Each card shows one event at a glance.
 - Hover: elevate with `var(--shadow-md)`, border becomes `var(--border-strong)`
 - Type badge: uppercase `--text-xs`, black bg, white text
 - Tag pills: `var(--bg-tertiary)`, `--text-sm`, `var(--radius-full)`
-- Price badge: green for FREE, orange for PAID with amount
+- Price badge: green for FREE, orange for PAID with amount, neutral "PRICE NOT LISTED" when unknown. Never guess
+- Status badge: CANCELLED or TO CONFIRM replaces the price badge; a cancelled event has no register button
+- Audience line under the dates when known: `Open to everyone` or the condition (e.g. `Students only`)
 
 ### 6.2 Country Card (on country listing page)
 
@@ -170,6 +173,7 @@ The core UI element. Each card shows one event at a glance.
 - On hover: tooltip showing `"Country Name — X events"`
 - On click: navigate to `/country/{code}`
 - Include zoom controls (+ / −) in bottom-right corner
+- MENA is Middle East plus North Africa: a North African country belongs to both Africa and MENA
 - Pan and zoom enabled on desktop, pinch-zoom on mobile
 - Alert badge (pulsing dot) on countries with new events added in last 48h
 
@@ -179,6 +183,9 @@ The core UI element. Each card shows one event at a glance.
 |-----------|----------------------|------------------|
 | FREE      | `var(--success)`     | `#FFFFFF`        |
 | PAID      | `var(--warning)`     | `#FFFFFF`        |
+| PRICE NOT LISTED | `var(--bg-tertiary)` | `var(--text-primary)` |
+| CANCELLED | `var(--error)` | `#FFFFFF` |
+| TO CONFIRM | `var(--bg-primary)`, `1px` `var(--border-strong)` border | `var(--text-primary)` |
 | ONLINE    | `var(--accent)`      | `var(--accent-inverse)` |
 | HYBRID    | `var(--bg-tertiary)` | `var(--text-primary)` |
 | FEATURED  | `var(--accent)`      | `var(--accent-inverse)` |
@@ -342,6 +349,11 @@ Horizontal row of filter dropdowns, sits below the page header.
 │  │ Meals included │ │ 200 spots         │    │
 │  └────────────────┘ └───────────────────┘    │
 │                                               │
+│  ┌────────────────────────────────────────┐  │
+│  │ 🎟 Who can attend                      │  │
+│  │ Open to everyone / Students only       │  │
+│  └────────────────────────────────────────┘  │
+│                                               │
 │  [ Register → ]  [ ♡ Bookmark ]              │
 │                                               │
 │  Description                                  │
@@ -354,11 +366,16 @@ Horizontal row of filter dropdowns, sits below the page header.
 │                                               │
 │  Sponsors                                     │
 │  ─────────────                                │
-│  [Logo] [Logo] [Logo]                        │
+│  Google, Ooredoo, Djezzy                     │
 │                                               │
 │  Footer                                       │
 └──────────────────────────────────────────────┘
 ```
+
+- Unknown information is written "Not specified", never left blank or guessed
+- Fields read automatically from the official site show a small "Check on the official site" note
+- Sponsors are names, not logos: sources do not provide them
+- URL: `/event/{slug}`, for example `/event/devfest-algiers-2027-3fa2b1`
 
 ---
 
@@ -421,4 +438,4 @@ Stroke width: `1.5px`.
 - Skip-to-content link on every page
 - Badges: don't rely on color alone — always include text label
 - Event cards: full card clickable, with accessible link text
-- Alt text on all images (organizer logos, sponsor logos)
+- Alt text on all images (organizer logos)

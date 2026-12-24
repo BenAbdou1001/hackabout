@@ -125,7 +125,7 @@ async def _hack_club(url: str, fetcher: Fetcher) -> list[ExtractedEvent | None]:
             city=clean_text(item.get("city")),
             image_url=item.get("banner") or item.get("logo"),
             # Le site ne liste que des hackathons de lyceens.
-            eligibility="Lycéens",
+            eligibility="High school students",
             open_to_all=False,
         )
         for item in await _json(url, fetcher)

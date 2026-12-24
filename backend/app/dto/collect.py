@@ -27,6 +27,7 @@ class ExtractedEvent(BaseModel):
     registration_url: str | None = None
     team_min: int | None = None
     team_max: int | None = None
+    capacity: int | None = None
     level: EventLevel | None = None
     language: str | None = None
     eligibility: str | None = None

@@ -19,7 +19,8 @@ from app.services.collect.site import is_closed, read_site
 # Jamais le titre, les dates ni le pays : ils viennent de la source.
 FILLABLE = (
     "description", "venue", "registration_deadline", "price_includes", "team_min", "team_max",
-    "level", "language", "eligibility", "open_to_all", "prizes", "sponsors", "organizer_name",
+    "capacity", "level", "language", "eligibility", "open_to_all", "prizes", "sponsors",
+    "organizer_name",
 )  # fmt: skip
 PRICE = ("is_free", "price", "currency")
 # Les prix sont souvent annonces plus tard : on repasse.
