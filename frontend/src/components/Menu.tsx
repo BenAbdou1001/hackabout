@@ -1,0 +1,51 @@
+"use client";
+
+import { Menu as MenuIcon, X } from "lucide-react";
+import Link from "next/link";
+import { useRef } from "react";
+
+export function Menu({ links }: { links: { href: string; name: string }[] }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const close = () => dialog.current?.close();
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="Open the menu"
+        onClick={() => dialog.current?.showModal()}
+        className="-mr-2.5 grid size-11 place-items-center md:hidden"
+      >
+        <MenuIcon size={24} strokeWidth={1.75} />
+      </button>
+      <dialog
+        ref={dialog}
+        aria-label="Menu"
+        onClick={(e) => e.target === e.currentTarget && close()}
+        className="mr-0 ml-auto h-dvh max-h-none w-72 max-w-[85vw] translate-x-full bg-white transition-[translate,display,overlay] transition-discrete duration-250 ease-out backdrop:bg-ink/40 open:translate-x-0 starting:open:translate-x-full"
+      >
+        <div className="flex h-full flex-col p-4">
+          <button
+            type="button"
+            aria-label="Close the menu"
+            onClick={close}
+            className="mb-4 grid size-11 place-items-center self-end"
+          >
+            <X size={24} strokeWidth={1.75} />
+          </button>
+          <nav aria-label="Main" className="flex flex-col">
+            {links.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={close}
+                className="px-3 py-2.5 font-display text-2xl font-bold"
+              >
+                {link.name}
+              </Link>
+            ))}
+          </nav>
+        </div>
+      </dialog>
+    </>
+  );
+}

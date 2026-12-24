@@ -5,11 +5,11 @@ all over the world. Pilot country: Algeria.
 
 ## Getting started
 
-Requirements: Docker and [uv](https://docs.astral.sh/uv/).
+Requirements: Docker, [uv](https://docs.astral.sh/uv/), Node 24 or later and [pnpm](https://pnpm.io/).
 
 ```sh
 make setup   # creates .env with random passwords
-make up      # API on http://localhost:8010/docs, PostgreSQL on :5442
+make up      # site on http://localhost:3010, API on http://localhost:8010/docs, PostgreSQL on :5442
 make check   # lint + tests
 ```
 
@@ -27,7 +27,12 @@ Input and output schemas are in `app/dto`, migrations in `alembic/`.
 
 An empty field means "not specified": a date or a price is never made up.
 
-The design of the site is described in [docs/DESIGN-hack-globe.md](docs/DESIGN-hack-globe.md).
+The site is in `frontend/` (Next.js, React, Tailwind CSS). Pages are rendered on the server, which reads
+the API and keeps its answers for 5 minutes. The maps are drawn from
+[Natural Earth](https://www.naturalearthdata.com/) (public domain) by `frontend/scripts/build_map.py`,
+without any map library. `make front` runs the site alone with live reload.
+
+The design is described in [docs/DESIGN-hack-globe.md](docs/DESIGN-hack-globe.md).
 
 ## Collection
 

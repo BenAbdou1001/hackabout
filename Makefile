@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down logs ps migrate migration test lint check \
+.PHONY: help setup up down logs ps migrate migration test lint check front map \
         sources sources-import source-add source-set source-check pending show approve reject merge \
         changes change edit details events-import feature reports report-close poster link
 
@@ -15,8 +15,9 @@ setup: ## Create .env and install the dependencies
 	@test -f .env || { umask 077; sed -e "s/change-me-jwt/$$(openssl rand -hex 32)/" \
 	  -e "s/change-me/$$(openssl rand -hex 24)/" .env.example > .env && echo ".env created"; }
 	cd backend && uv sync
+	cd frontend && pnpm install
 
-up: ## Start the stack (API on :8010)
+up: ## Start the stack (site on :3010, API on :8010)
 	docker compose up -d --build
 
 down: ## Stop the stack (data is kept)
@@ -28,6 +29,12 @@ logs: ## Follow the logs (s=backend for a single service)
 ps: ## Service status
 	docker compose ps
 
+front: ## Run the site alone, with live reload (stop its container first)
+	cd frontend && pnpm dev
+
+map: ## Rebuild the map data from Natural Earth
+	cd frontend && uv run scripts/build_map.py
+
 migrate: ## Apply the migrations
 	cd backend && uv run alembic upgrade head
 
@@ -37,9 +44,11 @@ migration: ## Generate a migration (m="description")
 test: ## Run the tests (starts postgres)
 	docker compose up -d --wait postgres
 	cd backend && uv run pytest
+	cd frontend && pnpm test
 
 lint: ## Check the style
 	cd backend && uv run ruff check . && uv run ruff format --check .
+	cd frontend && pnpm lint && pnpm typecheck
 
 check: lint test ## Lint + tests
 

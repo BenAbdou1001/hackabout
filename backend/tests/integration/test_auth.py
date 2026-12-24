@@ -135,5 +135,5 @@ async def test_foreign_site_cannot_act_for_the_user(api, user):
     evil = await api.post("/auth/logout", headers={"origin": "https://evil.test"})
     assert evil.status_code == 403
     assert await status(api) == 200
-    own = await api.post("/auth/logout", headers={"origin": "http://localhost:3000"})
+    own = await api.post("/auth/logout", headers={"origin": "http://localhost:3010"})
     assert own.status_code == 204

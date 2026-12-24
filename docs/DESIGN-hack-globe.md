@@ -2,7 +2,7 @@
 
 > A global discovery platform for hackathons and tech events, organized by country. The world is a jigsaw puzzle: a flat, carefully cut map where the country you pick lifts out of the board.
 
-**Mockup:** [HackGlobe in Figma](https://www.figma.com/), page "Home". The home, country and event pages are designed for desktop (1440px). Mobile is described here but not drawn yet.
+**Mockup:** [HackGlobe in Figma](https://www.figma.com/), page "Home". The home, country and event pages are designed for desktop (1440px). Mobile is described here and built directly in code (`frontend/`).
 
 ---
 

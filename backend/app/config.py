@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_DAYS: int = 30
     # Public addresses of the API and the site.
     API_URL: str = "http://localhost:8010"
-    FRONTEND_URL: str = "http://localhost:3000"
+    FRONTEND_URL: str = "http://localhost:3010"
     GOOGLE_CLIENT_ID: str = ""
     GOOGLE_CLIENT_SECRET: str = ""
     # Emails: empty = not sent (in development, the link is printed in the logs).
@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     INSTAGRAM_ACCESS_TOKEN: str = ""
     GEMINI_API_KEY: str = ""
     EXTRACTION_MODEL: str = "gemini-3.5-flash-lite"
-    ALLOWED_ORIGINS: str = "http://localhost:3000"
+    ALLOWED_ORIGINS: str = "http://localhost:3010"
 
     @property
     def allowed_origins_list(self) -> list[str]:
