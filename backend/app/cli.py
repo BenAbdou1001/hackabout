@@ -20,7 +20,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import SessionLocal, engine
 from app.dto.admin import SourceIn, SourcePatch
 from app.exceptions import AppError, BadRequest, Conflict, NotFound
-from app.models import Base, ChangeStatus, Event, EventChange, EventReport, EventStatus, Source
+from app.models import (
+    Base,
+    ChangeStatus,
+    Event,
+    EventChange,
+    EventReport,
+    EventStatus,
+    Source,
+    SourceKind,
+)
 from app.services import admin, imports
 from app.services.collect.extract import parse_datetime
 
@@ -249,7 +258,7 @@ def build_parser() -> argparse.ArgumentParser:
     source.add_argument("--name", required=True)
     source.add_argument("--country", type=str.upper, help="code a deux lettres, ex. DZ")
     source.add_argument("--follow", help="suivre les liens contenant ce texte")
-    source.add_argument("--kind", choices=["web", "ics"], default="web")
+    source.add_argument("--kind", choices=[k.value for k in SourceKind], default="web")
     source.add_argument("--organizer")
     source.add_argument("--trusted", action="store_true", help="publier sans moderation")
     setting = add("source-set", cmd_source_set, "changer l'etat d'une source", "id")

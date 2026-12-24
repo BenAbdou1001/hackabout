@@ -39,6 +39,22 @@ Un worker séparé visite chaque source quand son heure est venue (de 6 h à 7 j
 Un event qui disparaît passe « à confirmer » après deux visites, jamais « annulé » d'office.
 Une source en échec 5 fois de suite est mise en pause.
 
+## DZ Event
+
+L'API officielle de dzevent.com est gratuite : crée une clé dans les paramètres de ton compte, mets-la
+dans `DZEVENT_API_KEY`, lance `make up`, puis ajoute une source par catégorie :
+
+```bash
+make source-add kind=dzevent country=DZ name="DZ Event technologie" \
+  url="https://www.dzevent.com/api/v1/events?category=technologie"
+```
+
+Autres catégories utiles : `cybersecurite-et-protection-de-la-vie-privee`, `informatique-en-cloud`,
+`intelligence-artificielle-ia-et-apprentissage-automatique-ml`, `startups-et-entrepreneuriat`,
+`robotique-et-automatisation`.
+
+Les communautés suivies sont dans [docs/communautes-algerie.md](docs/communautes-algerie.md).
+
 ## Comptes
 
 - **Connexion** (`/auth`) : email et mot de passe, ou Google si `GOOGLE_CLIENT_ID` et

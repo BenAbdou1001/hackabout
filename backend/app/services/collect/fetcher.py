@@ -90,6 +90,14 @@ class Fetcher:
             raise FetchError(f"HTTP {response.status_code} sur {url}")
         raise FetchError(f"Trop de redirections sur {url}")
 
+    async def get_api(self, url: str, headers: dict[str, str]) -> str:
+        """API officielle ouverte avec une cle : robots.txt vise les robots, pas ces appels.
+        Aucune redirection suivie, pour ne pas envoyer la cle ailleurs."""
+        response, body = await self._request(url, headers)
+        if not response.is_success:
+            raise FetchError(f"HTTP {response.status_code} sur {urlsplit(url).netloc}")
+        return body
+
     async def _check_allowed(self, url: str) -> None:
         parts = urlsplit(url)
         origin = f"{parts.scheme}://{parts.netloc}"

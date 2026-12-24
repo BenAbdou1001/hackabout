@@ -1,10 +1,10 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from pydantic import TypeAdapter
 from pydantic_core import to_jsonable_python
-from sqlalchemy import literal, select
+from sqlalchemy import func, literal, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -90,7 +90,16 @@ async def list_events(
     return list(
         await session.scalars(
             select(Event)
-            .where(Event.status == status)
+            .where(
+                Event.status == status,
+                # Inutile de relire un event deja fini.
+                or_(
+                    Event.status != EventStatus.PENDING,
+                    func.coalesce(Event.ends_at, Event.starts_at).is_(None),
+                    func.coalesce(Event.ends_at, Event.starts_at)
+                    > datetime.now(UTC) - timedelta(days=1),
+                ),
+            )
             .order_by(Event.starts_at.asc().nulls_last(), Event.id)
             .limit(limit)
             .offset(offset)

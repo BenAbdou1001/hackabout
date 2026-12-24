@@ -14,6 +14,7 @@ from app.models.event import Event
 class SourceKind(StrEnum):
     WEB = "web"  # page contenant des donnees schema.org
     ICS = "ics"  # calendrier
+    DZEVENT = "dzevent"  # API officielle de DZ Event
 
 
 class Source(TimestampMixin, Base):

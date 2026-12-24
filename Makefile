@@ -4,6 +4,8 @@
         changes change edit feature reports report-close poster link
 
 # Lance depuis la racine : les chemins de fichiers restent ceux du terminal.
+# Protege les apostrophes : name="GDG M'Sila"
+q = '$(subst ','\'',$(1))'
 CLI := PYTHONPATH=backend uv run --project backend python -m app.cli
 
 help: ## Affiche cette aide
@@ -45,51 +47,51 @@ sources: ## Liste les sources
 	@$(CLI) sources
 
 source-add: ## Ajoute une source (url= name= [country= follow= kind= organizer=])
-	@$(CLI) source-add '$(url)' --name '$(name)' $(if $(country),--country '$(country)') \
-	  $(if $(follow),--follow '$(follow)') $(if $(kind),--kind '$(kind)') \
-	  $(if $(organizer),--organizer '$(organizer)')
+	@$(CLI) source-add $(call q,$(url)) --name $(call q,$(name)) $(if $(country),--country $(call q,$(country))) \
+	  $(if $(follow),--follow $(call q,$(follow))) $(if $(kind),--kind $(call q,$(kind))) \
+	  $(if $(organizer),--organizer $(call q,$(organizer)))
 
 source-set: ## Change une source (id= do=trust|untrust|pause|resume)
-	@$(CLI) source-set '$(id)' '$(do)'
+	@$(CLI) source-set $(call q,$(id)) $(call q,$(do))
 
 source-check: ## Visite une source maintenant (id=)
-	@$(CLI) source-check '$(id)'
+	@$(CLI) source-check $(call q,$(id))
 
 pending: ## Liste les events a valider
 	@$(CLI) events
 
 show: ## Affiche une fiche complete (id=)
-	@$(CLI) show '$(id)'
+	@$(CLI) show $(call q,$(id))
 
 approve: ## Publie un event (id=)
-	@$(CLI) approve '$(id)'
+	@$(CLI) approve $(call q,$(id))
 
 reject: ## Refuse un event (id=)
-	@$(CLI) reject '$(id)'
+	@$(CLI) reject $(call q,$(id))
 
 merge: ## Fusionne un doublon (id= into=)
-	@$(CLI) merge '$(id)' '$(into)'
+	@$(CLI) merge $(call q,$(id)) $(call q,$(into))
 
 changes: ## Liste les changements a valider
 	@$(CLI) changes
 
 change: ## Traite un changement (id= do=approve|reject)
-	@$(CLI) change '$(id)' '$(do)'
+	@$(CLI) change $(call q,$(id)) $(call q,$(do))
 
 edit: ## Corrige un champ (id= field= value=, vide pour effacer)
-	@$(CLI) edit '$(id)' '$(field)' '$(value)'
+	@$(CLI) edit $(call q,$(id)) $(call q,$(field)) $(call q,$(value))
 
 feature: ## Met un event en avant (id= do=on|off)
-	@$(CLI) feature '$(id)' '$(do)'
+	@$(CLI) feature $(call q,$(id)) $(call q,$(do))
 
 reports: ## Liste les signalements
 	@$(CLI) reports
 
 report-close: ## Marque un signalement comme traite (id=)
-	@$(CLI) report-close '$(id)'
+	@$(CLI) report-close $(call q,$(id))
 
 poster: ## Importe une affiche (file= [source=])
-	@$(CLI) poster '$(file)' $(if $(source),--source-url '$(source)')
+	@$(CLI) poster $(call q,$(file)) $(if $(source),--source-url $(call q,$(source)))
 
 link: ## Importe un event depuis une page (url=)
-	@$(CLI) link '$(url)'
+	@$(CLI) link $(call q,$(url))

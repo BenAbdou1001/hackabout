@@ -1,5 +1,6 @@
 """Lecture des evenements dans une page schema.org ou un calendrier .ics. Sans reseau."""
 
+import html as html_entities
 import json
 import re
 from collections.abc import Iterator
@@ -28,7 +29,7 @@ LOCAL_COUNTRY_NAMES = {
 def clean_text(value: Any) -> str | None:
     if not isinstance(value, str | int | float):
         return None
-    text = str(value)
+    text = html_entities.unescape(str(value))
     if "<" in text:
         text = LexborHTMLParser(text).text(separator=" ")
     text = re.sub(r"[ \t\xa0]+", " ", text.replace("\x00", ""))

@@ -93,7 +93,10 @@ async def create_event(
 async def _fill_from_source(session: AsyncSession, source: Source, data: ExtractedEvent) -> None:
     if data.country_code and await session.get(Country, data.country_code) is None:
         data.country_code = None
-    elif data.country_code is None and data.format != EventFormat.ONLINE:
+    # Les pages GDG indiquent les Etats-Unis quand le club n'a pas rempli son pays.
+    if data.country_code == "US" and source.country_code:
+        data.country_code = source.country_code
+    if data.country_code is None and data.format != EventFormat.ONLINE:
         data.country_code = source.country_code
     # Le nom que l'admin a donne au club est plus precis que celui de la plateforme.
     data.organizer_name = source.organizer_name or data.organizer_name
@@ -177,6 +180,10 @@ async def ingest(
         if link is not None:
             changed |= await _update(session, source, link, data)
             continue
+
+        end = data.ends_at or data.starts_at
+        if end and end < datetime.now(UTC) - timedelta(days=1):
+            continue  # deja fini quand on le decouvre : rien a annoncer
 
         changed = True
         event, possible = await find_duplicate(session, data)

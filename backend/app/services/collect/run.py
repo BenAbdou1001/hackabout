@@ -12,6 +12,7 @@ from app.config import settings
 from app.dto.collect import ExtractedEvent
 from app.logger import logger
 from app.models import Event, EventLink, Source, SourceKind
+from app.services.collect import dzevent
 from app.services.collect.extract import events_from_html, events_from_ics, links_from_html
 from app.services.collect.fetcher import Fetcher, FetchError
 from app.services.collect.ingest import ingest
@@ -39,6 +40,8 @@ class Visit:
 
 
 async def visit(source: Source, known: list[EventLink], fetcher: Fetcher) -> Visit:
+    if source.kind == SourceKind.DZEVENT:
+        return Visit(events=await dzevent.fetch_events(source.url, source.timezone, fetcher))
     single = source.follow_links is None
     # Sur une page de liste, un 304 ne dit rien des fiches : on relit toujours la liste.
     page = await fetcher.get(
