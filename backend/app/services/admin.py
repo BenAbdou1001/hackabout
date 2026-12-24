@@ -9,6 +9,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.dto.admin import SourceIn, SourcePatch
 from app.dto.collect import ExtractedEvent
 from app.exceptions import BadRequest, Conflict, NotFound
@@ -60,6 +61,21 @@ async def create_source(session: AsyncSession, data: SourceIn) -> Source:
     except IntegrityError as exc:
         raise Conflict("Cette source existe deja") from exc
     return source
+
+
+async def import_sources(session: AsyncSession, items: list[SourceIn]) -> tuple[int, int]:
+    """(ajoutees, deja presentes). Relancer l'import n'ajoute rien en double."""
+    if any(i.kind == SourceKind.INSTAGRAM for i in items) and not (
+        settings.INSTAGRAM_USER_ID and settings.INSTAGRAM_ACCESS_TOKEN and settings.GEMINI_API_KEY
+    ):
+        raise BadRequest(
+            "Remplis d'abord INSTAGRAM_USER_ID, INSTAGRAM_ACCESS_TOKEN et GEMINI_API_KEY dans .env"
+        )
+    known = set(await session.scalars(select(Source.url)))
+    new = [item for item in items if str(item.url) not in known]
+    for item in new:
+        await create_source(session, item)
+    return len(new), len(items) - len(new)
 
 
 async def list_sources(session: AsyncSession) -> list[Source]:

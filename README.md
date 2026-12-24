@@ -69,6 +69,9 @@ make source-add kind=instagram country=DZ name="Shellmates" organizer="Shellmate
   url="https://www.instagram.com/shellmates/"
 ```
 
+Les 25 clubs algériens déjà identifiés s'ajoutent d'un coup, sans doublon si on relance :
+`make sources-import file=sources/instagram-dz.csv`.
+
 Seuls les comptes professionnels sont lisibles. Chaque publication n'est lue qu'une fois, 5 par visite
 au maximum, et celles de plus de 45 jours sont ignorées.
 

@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 .PHONY: help setup up down logs ps migrate migration test lint check \
-        sources source-add source-set source-check pending show approve reject merge \
+        sources sources-import source-add source-set source-check pending show approve reject merge \
         changes change edit feature reports report-close poster link
 
 # Lance depuis la racine : les chemins de fichiers restent ceux du terminal.
@@ -50,6 +50,9 @@ source-add: ## Ajoute une source (url= name= [country= follow= kind= organizer=]
 	@$(CLI) source-add $(call q,$(url)) --name $(call q,$(name)) $(if $(country),--country $(call q,$(country))) \
 	  $(if $(follow),--follow $(call q,$(follow))) $(if $(kind),--kind $(call q,$(kind))) \
 	  $(if $(organizer),--organizer $(call q,$(organizer)))
+
+sources-import: ## Ajoute les sources d'un fichier CSV (file=)
+	@$(CLI) sources-import $(call q,$(file))
 
 source-set: ## Change une source (id= do=trust|untrust|pause|resume)
 	@$(CLI) source-set $(call q,$(id)) $(call q,$(do))

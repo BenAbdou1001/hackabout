@@ -5,6 +5,7 @@ Lancer depuis la racine du projet, par exemple : make pending
 
 import argparse
 import asyncio
+import csv
 import re
 import sys
 import unicodedata
@@ -110,6 +111,19 @@ async def cmd_source_add(session: AsyncSession, args: argparse.Namespace) -> Non
     )
     print_source(await admin.create_source(session, data))
     print("Ajoutee : premiere visite dans la minute si le worker tourne")
+
+
+async def cmd_sources_import(session: AsyncSession, args: argparse.Namespace) -> None:
+    try:
+        with args.file.open(newline="", encoding="utf-8") as file:
+            items = [
+                SourceIn.model_validate({k: v for k, v in row.items() if k and v})
+                for row in csv.DictReader(file)
+            ]
+    except (OSError, UnicodeDecodeError) as exc:
+        raise BadRequest(f"Fichier illisible : {args.file}") from exc
+    added, known = await admin.import_sources(session, items)
+    print(f"{added} source(s) ajoutee(s), {known} deja presente(s)")
 
 
 async def cmd_source_set(session: AsyncSession, args: argparse.Namespace) -> None:
@@ -263,6 +277,8 @@ def build_parser() -> argparse.ArgumentParser:
     source.add_argument("--kind", choices=[k.value for k in SourceKind], default="web")
     source.add_argument("--organizer")
     source.add_argument("--trusted", action="store_true", help="publier sans moderation")
+    several = add("sources-import", cmd_sources_import, "ajouter les sources d'un fichier CSV")
+    several.add_argument("file", type=Path)
     setting = add("source-set", cmd_source_set, "changer l'etat d'une source", "id")
     setting.add_argument("action", choices=["trust", "untrust", "pause", "resume"])
     add("source-check", cmd_source_check, "visiter une source maintenant", "id")

@@ -1,10 +1,12 @@
 import uuid
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 
 from app import cli
-from app.models import ChangeStatus, Event, EventChange, EventStatus
+from app.config import settings
+from app.models import ChangeStatus, Event, EventChange, EventStatus, Source
 
 SOON = datetime.now(UTC) + timedelta(days=10)
 ADD = ["source-add", "https://gdg.test/alger/", "--name", "GDG Alger", "--country", "dz"]
@@ -150,3 +152,19 @@ async def test_edit_feature_and_errors(run, session, event):
     for field, value in (("id", "x"), ("starts_at", "demain"), ("title", ""), ("type", "fete")):
         assert (await run("edit", id_, field, value))[0] == 1, field
     assert "0 signalement(s)" in (await run("reports"))[1]
+
+
+async def test_club_list_is_added_once_and_only_with_the_keys(run, rows, monkeypatch):
+    file = str(Path(__file__).parents[3] / "sources" / "instagram-dz.csv")
+    keys = ("INSTAGRAM_USER_ID", "INSTAGRAM_ACCESS_TOKEN", "GEMINI_API_KEY")
+    for key in keys:
+        monkeypatch.setattr(settings, key, "")
+    code, out = await run("sources-import", file)
+    assert (code, "INSTAGRAM_USER_ID" in out) == (1, True)
+    assert not await rows(Source)
+    for key in keys:
+        monkeypatch.setattr(settings, key, "x")
+    assert "25 source(s) ajoutee(s), 0 deja" in (await run("sources-import", file))[1]
+    assert "0 source(s) ajoutee(s), 25 deja" in (await run("sources-import", file))[1]
+    sources = await rows(Source)
+    assert {(s.kind, s.country_code, s.is_trusted) for s in sources} == {("instagram", "DZ", False)}
