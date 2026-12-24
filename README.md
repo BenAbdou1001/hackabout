@@ -8,7 +8,7 @@ avec un focus Afrique / MENA. Pays pilote : l'Algérie.
 Prérequis : Docker et [uv](https://docs.astral.sh/uv/).
 
 ```sh
-make setup   # crée .env : change ensuite les mots de passe
+make setup   # crée .env avec des mots de passe aléatoires
 make up      # API sur http://localhost:8010/docs, PostgreSQL sur :5442
 make check   # lint + tests
 ```

@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
+from app.api.auth import router as auth_router
 from app.api.events import router as events_router
 from app.api.health import router as health_router
 from app.api.reference import router as reference_router
@@ -29,6 +30,20 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+@app.middleware("http")
+async def refuse_foreign_origins(request: Request, call_next):
+    """Un autre site ne doit pas pouvoir agir avec les cookies d'un utilisateur connecte."""
+    origin = request.headers.get("origin")
+    if request.method in UNSAFE_METHODS and origin is not None:
+        own = f"{request.url.scheme}://{request.url.netloc}"
+        if origin not in (own, *settings.allowed_origins_list):
+            return _error(403, "Origine refusee")
+    return await call_next(request)
 
 
 def _error(code: int, message: object, extra: dict | None = None) -> JSONResponse:
@@ -55,5 +70,6 @@ async def handle_unexpected(_: Request, exc: Exception) -> JSONResponse:
 
 
 app.include_router(health_router)
+app.include_router(auth_router)
 app.include_router(events_router)
 app.include_router(reference_router)

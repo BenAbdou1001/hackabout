@@ -10,7 +10,8 @@ help: ## Affiche cette aide
 	@awk 'BEGIN{FS=":.*## "} /^[a-z-]+:.*## /{printf "  \033[36m%-12s\033[0m %s\n",$$1,$$2}' $(MAKEFILE_LIST)
 
 setup: ## Cree .env et installe les dependances
-	@test -f .env || { cp .env.example .env && echo ".env cree : change les mots de passe"; }
+	@test -f .env || { umask 077; sed -e "s/change-me-jwt/$$(openssl rand -hex 32)/" \
+	  -e "s/change-me/$$(openssl rand -hex 24)/" .env.example > .env && echo ".env cree"; }
 	cd backend && uv sync
 
 up: ## Lance la stack (API sur :8010)

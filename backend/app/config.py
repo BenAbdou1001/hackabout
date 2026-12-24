@@ -1,3 +1,6 @@
+from typing import Literal
+
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -6,6 +9,11 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str
     TEST_DATABASE_URL: str = ""
+    # "production" impose les cookies en HTTPS.
+    ENV: Literal["development", "production"] = "development"
+    JWT_SECRET: str = Field(min_length=32)
+    ACCESS_TOKEN_MINUTES: int = 30
+    REFRESH_TOKEN_DAYS: int = 30
     NATS_URL: str = "nats://localhost:4232"
     CRAWLER_USER_AGENT: str = "event-calendar-bot/0.1"
     CRAWL_DELAY_SECONDS: float = 2.0

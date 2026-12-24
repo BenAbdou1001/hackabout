@@ -11,6 +11,21 @@ class AppError(Exception):
         super().__init__(self.message)
 
 
+class Unauthorized(AppError):
+    code = 401
+    message = "Connexion requise"
+
+
+class Forbidden(AppError):
+    code = 403
+    message = "Acces refuse"
+
+
+class TooManyRequests(AppError):
+    code = 429
+    message = "Trop d'essais, reessaie plus tard"
+
+
 class NotFound(AppError):
     code = 404
     message = "Introuvable"

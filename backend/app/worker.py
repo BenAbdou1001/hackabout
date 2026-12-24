@@ -17,6 +17,7 @@ from sqlalchemy import select
 from app.database import SessionLocal, engine
 from app.logger import logger
 from app.models import Source
+from app.services import auth, rate_limit
 from app.services.collect.run import check_source
 from app.services.queue import CHECK_SOURCE, STREAM, close_queue, get_jetstream, publish_check
 
@@ -49,9 +50,17 @@ async def schedule_due() -> int:
     return count
 
 
+async def purge() -> None:
+    """Efface les connexions expirees et les vieux compteurs d'essais."""
+    async with SessionLocal() as session, session.begin():
+        await auth.purge_expired(session)
+        await rate_limit.purge(session)
+
+
 async def _scheduler() -> None:
     while True:
         try:
+            await purge()
             if count := await schedule_due():
                 logger.info("%d visite(s) planifiee(s)", count)
         except Exception:

@@ -34,7 +34,7 @@ async def test_no_admin_route_is_exposed(api):
     paths = (await api.get("/openapi.json")).json()["paths"]
     assert paths
     assert not [p for p in paths if "admin" in p or "import" in p]
-    assert all(set(methods) == {"get"} for methods in paths.values())
+    assert set(paths["/events"]) == {"get"}
 
 
 async def test_source_lifecycle(run):
