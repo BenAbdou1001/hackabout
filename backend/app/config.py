@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     INSTAGRAM_USER_ID: str = ""
     INSTAGRAM_ACCESS_TOKEN: str = ""
     GEMINI_API_KEY: str = ""
-    EXTRACTION_MODEL: str = "gemini-3.8-flash"
+    EXTRACTION_MODEL: str = "gemini-3.5-flash-lite"
     ALLOWED_ORIGINS: str = "http://localhost:3000"
 
     @property
