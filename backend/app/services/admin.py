@@ -24,11 +24,13 @@ from app.models import (
     EventStatus,
     NotificationType,
     Source,
+    SourceKind,
     Tag,
 )
+from app.services.collect import instagram
 from app.services.notifications import notify_followers, notify_organizer
 
-EDITABLE = set(ExtractedEvent.model_fields) - {"key", "page_url", "cancelled", "tags"}
+EDITABLE = set(ExtractedEvent.model_fields) - {"key", "page_url", "cancelled", "tags", "doubts"}
 
 
 async def _get[T: Base](
@@ -47,6 +49,8 @@ async def _check_country(session: AsyncSession, code: str | None) -> None:
 
 async def create_source(session: AsyncSession, data: SourceIn) -> Source:
     await _check_country(session, data.country_code)
+    if data.kind == SourceKind.INSTAGRAM:
+        instagram.username(str(data.url))
     source = Source(
         **data.model_dump(exclude={"url"}), url=str(data.url), next_check_at=datetime.now(UTC)
     )
@@ -105,6 +109,13 @@ async def list_events(
             .offset(offset)
         )
     )
+
+
+async def event_doubts(session: AsyncSession, event_id: uuid.UUID) -> list[str]:
+    payloads = await session.scalars(
+        select(EventLink.payload).where(EventLink.event_id == event_id)
+    )
+    return [doubt for payload in payloads for doubt in payload.get("doubts", [])]
 
 
 async def moderate_event(session: AsyncSession, event_id: uuid.UUID, approve: bool) -> Event:

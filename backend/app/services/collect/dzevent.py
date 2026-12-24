@@ -9,7 +9,7 @@ from app.dto.collect import ExtractedEvent
 from app.models.event import EventFormat
 from app.services.collect.classify import guess_tags, guess_type
 from app.services.collect.extract import clean_text, parse_datetime
-from app.services.collect.fetcher import Fetcher, FetchError
+from app.services.collect.fetcher import Fetcher, FetchError, NotReady
 
 API_URL = "https://www.dzevent.com/api/v1/events"
 MAX_PAGES = 5  # 500 events par visite, sous la limite de 25 requetes par minute
@@ -52,7 +52,7 @@ def parse_event(item: dict[str, Any], timezone: str) -> ExtractedEvent | None:
 
 async def fetch_events(source_url: str, timezone: str, fetcher: Fetcher) -> list[ExtractedEvent]:
     if not settings.DZEVENT_API_KEY:
-        raise FetchError("DZEVENT_API_KEY manquante dans .env")
+        raise NotReady("DZEVENT_API_KEY manquante dans .env")
     # Seuls les filtres viennent de la source : la cle ne part jamais vers un autre site.
     filters = dict(parse_qsl(urlsplit(source_url).query))
     headers = {"Authorization": f"Bearer {settings.DZEVENT_API_KEY}"}

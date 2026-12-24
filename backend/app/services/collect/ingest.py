@@ -19,6 +19,7 @@ from app.models import (
     EventLink,
     EventStatus,
     Source,
+    SourceKind,
     Tag,
 )
 from app.services.notifications import notify_followers
@@ -28,7 +29,7 @@ SENSITIVE = {
     "starts_at", "ends_at", "registration_deadline", "format", "country_code", "city", "venue",
     "is_free", "price", "currency", "status",
 }  # fmt: skip
-NOT_COLUMNS = {"key", "page_url", "cancelled", "tags"}
+NOT_COLUMNS = {"key", "page_url", "cancelled", "tags", "doubts"}
 MISSING_BEFORE_DOUBT = 2
 INGEST_LOCK = 724_001
 
@@ -194,8 +195,13 @@ async def ingest(
         changed = True
         event, possible = await find_duplicate(session, data)
         if event is None:
+            # Une affiche lue par un modele passe toujours devant un humain.
             publish = (
-                source.is_trusted and _is_complete(data) and not possible and not data.cancelled
+                source.is_trusted
+                and source.kind != SourceKind.INSTAGRAM
+                and _is_complete(data)
+                and not possible
+                and not data.cancelled
             )
             event = await create_event(session, data, publish=publish, duplicate_of=possible)
         link = EventLink(

@@ -53,6 +53,25 @@ Autres catégories utiles : `cybersecurite-et-protection-de-la-vie-privee`, `inf
 `intelligence-artificielle-ia-et-apprentissage-automatique-ml`, `startups-et-entrepreneuriat`,
 `robotique-et-automatisation`.
 
+## Instagram
+
+Le worker lit les affiches des clubs par l'API officielle de Meta, puis Gemini en tire une fiche, qui
+attend toujours la modération. Il faut `GEMINI_API_KEY`, et :
+
+1. un compte Instagram **professionnel** pour HackGlobe, relié à une page Facebook ;
+2. une app sur https://developers.facebook.com/apps, avec l'API Instagram (connexion Facebook) ;
+3. un jeton avec `instagram_basic`, `instagram_manage_insights` et `pages_read_engagement`, dans
+   `INSTAGRAM_ACCESS_TOKEN` ;
+4. l'identifiant de notre compte Instagram dans `INSTAGRAM_USER_ID`.
+
+```bash
+make source-add kind=instagram country=DZ name="Shellmates" organizer="Shellmates" \
+  url="https://www.instagram.com/shellmates/"
+```
+
+Seuls les comptes professionnels sont lisibles. Chaque publication n'est lue qu'une fois, 5 par visite
+au maximum, et celles de plus de 45 jours sont ignorées.
+
 Les communautés suivies sont dans [docs/communautes-algerie.md](docs/communautes-algerie.md).
 
 ## Comptes

@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     CRAWL_DELAY_SECONDS: float = 2.0
     MAX_LINKS_PER_SOURCE: int = 40
     DZEVENT_API_KEY: str = ""
+    INSTAGRAM_USER_ID: str = ""
+    INSTAGRAM_ACCESS_TOKEN: str = ""
     GEMINI_API_KEY: str = ""
     EXTRACTION_MODEL: str = "gemini-3.8-flash"
     ALLOWED_ORIGINS: str = "http://localhost:3000"

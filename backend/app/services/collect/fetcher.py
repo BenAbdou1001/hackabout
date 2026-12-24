@@ -25,6 +25,18 @@ class NotAllowed(FetchError):
     """Le site ou nos regles interdisent cette page."""
 
 
+class NotReady(FetchError):
+    """Cle absente, jeton expire ou quota atteint : la source, elle, n'a rien fait de mal."""
+
+
+class ApiError(FetchError):
+    """Une API a refuse la demande."""
+
+    def __init__(self, status: int, host: str, body: str):
+        super().__init__(f"HTTP {status} sur {host}")
+        self.status, self.body = status, body
+
+
 @dataclass
 class Page:
     url: str
@@ -95,6 +107,13 @@ class Fetcher:
         Aucune redirection suivie, pour ne pas envoyer la cle ailleurs."""
         response, body = await self._request(url, headers)
         if not response.is_success:
+            raise ApiError(response.status_code, urlsplit(url).netloc, body)
+        return body
+
+    async def get_file(self, url: str) -> bytes:
+        """Fichier dont l'adresse vient d'une API officielle."""
+        response, body = await self._download(url, {})
+        if not response.is_success:
             raise FetchError(f"HTTP {response.status_code} sur {urlsplit(url).netloc}")
         return body
 
@@ -122,6 +141,13 @@ class Fetcher:
         raise FetchError(f"Trop de redirections pour robots.txt sur {origin}")
 
     async def _request(self, url: str, headers: dict[str, str]) -> tuple[httpx.Response, str]:
+        response, body = await self._download(url, headers)
+        try:
+            return response, body.decode(response.charset_encoding or "utf-8", errors="replace")
+        except LookupError:
+            return response, body.decode("utf-8", errors="replace")
+
+    async def _download(self, url: str, headers: dict[str, str]) -> tuple[httpx.Response, bytes]:
         await self._check_public(url)
         await self._wait_turn(url)
         try:
@@ -137,13 +163,9 @@ class Fetcher:
                     body += chunk
                     if len(body) > MAX_BYTES:
                         raise FetchError(f"Page trop lourde : {url}")
-                encoding = response.charset_encoding or "utf-8"
         except httpx.HTTPError as exc:
             raise FetchError(f"{type(exc).__name__} sur {url}") from exc
-        try:
-            return response, body.decode(encoding, errors="replace")
-        except LookupError:
-            return response, body.decode("utf-8", errors="replace")
+        return response, bytes(body)
 
     async def _check_public(self, url: str) -> None:
         """Refuse les adresses internes : une URL soumise ne doit pas ouvrir notre reseau."""

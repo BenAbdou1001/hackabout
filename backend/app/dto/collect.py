@@ -37,6 +37,7 @@ class ExtractedEvent(BaseModel):
     image_url: str | None = None
     cancelled: bool = False
     tags: list[str] = []
+    doubts: list[str] = []  # points a verifier, signales par le modele
 
     @field_validator(
         "registration_url", "organizer_url", "organizer_logo_url", "image_url", mode="after"

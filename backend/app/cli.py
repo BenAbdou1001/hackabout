@@ -145,6 +145,8 @@ async def cmd_show(session: AsyncSession, args: argparse.Namespace) -> None:
             shown = show_date(value) if isinstance(value, datetime) else clean(value)
             print(f"{column.key:22} {shown}")
     print(f"{'tags':22} {', '.join(t.slug for t in event.tags) or '-'}")
+    for doubt in await admin.event_doubts(session, event.id):
+        print(f"{'a verifier':22} {clean(doubt)}")
 
 
 async def cmd_approve(session: AsyncSession, args: argparse.Namespace) -> None:

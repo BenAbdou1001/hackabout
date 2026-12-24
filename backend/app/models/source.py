@@ -3,7 +3,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import ForeignKey, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -15,6 +15,7 @@ class SourceKind(StrEnum):
     WEB = "web"  # page contenant des donnees schema.org
     ICS = "ics"  # calendrier
     DZEVENT = "dzevent"  # API officielle de DZ Event
+    INSTAGRAM = "instagram"  # API officielle de Meta, affiches lues par un modele
 
 
 class Source(TimestampMixin, Base):
@@ -64,6 +65,18 @@ class EventLink(TimestampMixin, Base):
     missing_count: Mapped[int] = mapped_column(default=0)
 
     event: Mapped[Event] = relationship(lazy="joined")
+
+
+class SeenPost(Base):
+    """Publication deja lue par le modele, event ou non : on ne paie pas deux fois la lecture."""
+
+    __tablename__ = "seen_posts"
+
+    source_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("sources.id", ondelete="CASCADE"), primary_key=True
+    )
+    key: Mapped[str] = mapped_column(String(100), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
 class ChangeStatus(StrEnum):

@@ -6,15 +6,16 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.config import settings
 from app.dto.collect import ExtractedEvent
 from app.logger import logger
-from app.models import Event, EventLink, Source, SourceKind
-from app.services.collect import dzevent
+from app.models import Event, EventLink, SeenPost, Source, SourceKind, Tag
+from app.services.collect import dzevent, instagram
 from app.services.collect.extract import events_from_html, events_from_ics, links_from_html
-from app.services.collect.fetcher import Fetcher, FetchError
+from app.services.collect.fetcher import Fetcher, FetchError, NotReady
 from app.services.collect.ingest import ingest
 
 MIN_INTERVAL, MAX_INTERVAL = 6, 24 * 7
@@ -30,13 +31,15 @@ class Visit:
     events: list[ExtractedEvent] = field(default_factory=list)
     unchanged_keys: set[str] = field(default_factory=set)
     skipped_past: int = 0
+    already_read: int = 0
+    read_keys: set[str] = field(default_factory=set)
     not_modified: bool = False
     etag: str | None = None
     last_modified: str | None = None
 
     @property
     def total(self) -> int:
-        return len(self.events) + len(self.unchanged_keys) + self.skipped_past
+        return len(self.events) + len(self.unchanged_keys) + self.skipped_past + self.already_read
 
 
 async def visit(source: Source, known: list[EventLink], fetcher: Fetcher) -> Visit:
@@ -102,6 +105,23 @@ async def visit(source: Source, known: list[EventLink], fetcher: Fetcher) -> Vis
     return result
 
 
+async def visit_instagram(
+    source: Source,
+    known: list[EventLink],
+    seen: set[str],
+    tag_slugs: list[str],
+    fetcher: Fetcher,
+) -> Visit:
+    reading = await instagram.read_posts(source, seen, tag_slugs, fetcher)
+    return Visit(
+        events=reading.events,
+        # Une publication qui descend dans le profil n'est pas un event disparu.
+        unchanged_keys={link.key for link in known},
+        already_read=len(seen),
+        read_keys=reading.read_keys,
+    )
+
+
 def next_interval(current: int, changed: bool, event_soon: bool) -> int:
     """Plus souvent quand ca bouge ou qu'un event approche, plus rarement sinon."""
     if event_soon:
@@ -125,17 +145,26 @@ async def check_source(
         if source is None or not source.is_active:
             return
         known = await _known_links(session, source_id)
+        seen = set(
+            await session.scalars(select(SeenPost.key).where(SeenPost.source_id == source_id))
+        )
+        tag_slugs = list(await session.scalars(select(Tag.slug).order_by(Tag.slug)))
+
+    async def run(fetcher: Fetcher) -> Visit:
+        if source.kind == SourceKind.INSTAGRAM:
+            return await visit_instagram(source, known, seen, tag_slugs, fetcher)
+        return await visit(source, known, fetcher)
 
     try:
         if fetcher:
-            result = await visit(source, known, fetcher)
+            result = await run(fetcher)
         else:
             async with httpx.AsyncClient() as client:
-                result = await visit(source, known, Fetcher(client))
+                result = await run(Fetcher(client))
         if not result.not_modified and not result.total and source.last_event_count:
             raise SourceBroken(f"0 event trouve contre {source.last_event_count} avant")
     except (FetchError, SourceBroken) as exc:
-        await _save_failure(session_factory, source_id, str(exc))
+        await _save_failure(session_factory, source_id, str(exc), ours=isinstance(exc, NotReady))
         return
 
     now = datetime.now(UTC)
@@ -145,6 +174,12 @@ async def check_source(
         if not result.not_modified:
             changed = await ingest(session, source, result.events, result.unchanged_keys)
             source.last_event_count = result.total
+        if result.read_keys:
+            await session.execute(
+                insert(SeenPost)
+                .values([{"source_id": source_id, "key": key} for key in result.read_keys])
+                .on_conflict_do_nothing()
+            )
         soon = await session.scalar(
             select(Event.id)
             .join(EventLink, EventLink.event_id == Event.id)
@@ -163,15 +198,21 @@ async def check_source(
 
 
 async def _save_failure(
-    session_factory: async_sessionmaker[AsyncSession], source_id: uuid.UUID, error: str
+    session_factory: async_sessionmaker[AsyncSession],
+    source_id: uuid.UUID,
+    error: str,
+    ours: bool = False,
 ) -> None:
+    """`ours` : probleme de cle ou de quota, a reessayer sans jamais mettre la source en pause."""
     now = datetime.now(UTC)
     async with session_factory() as session, session.begin():
         source = await session.get_one(Source, source_id)
-        source.consecutive_failures += 1
+        if not ours:
+            source.consecutive_failures += 1
         source.last_error = error[:1000]
         source.last_checked_at = now
-        source.next_check_at = now + timedelta(hours=min(2**source.consecutive_failures, 48))
+        hours = MIN_INTERVAL if ours else min(2**source.consecutive_failures, 48)
+        source.next_check_at = now + timedelta(hours=hours)
         if source.consecutive_failures >= FAILURES_BEFORE_PAUSE:
             source.is_active = False
     logger.warning("%s : echec %d, %s", source.name, source.consecutive_failures, error)

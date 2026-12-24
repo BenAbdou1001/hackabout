@@ -9,10 +9,11 @@ from app.models.community import (
 )
 from app.models.event import Event, EventFormat, EventLevel, EventStatus, EventType
 from app.models.reference import Country, Tag
-from app.models.source import ChangeStatus, EventChange, EventLink, Source, SourceKind
+from app.models.source import ChangeStatus, EventChange, EventLink, SeenPost, Source, SourceKind
 from app.models.user import RateLimit, User, UserSession
 
 __all__ = [
+    "SeenPost",
     "Bookmark",
     "EventReport",
     "Notification",
