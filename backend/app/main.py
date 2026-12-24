@@ -8,6 +8,7 @@ from starlette.exceptions import HTTPException
 
 from app.api.auth import router as auth_router
 from app.api.events import router as events_router
+from app.api.google import router as google_router
 from app.api.health import router as health_router
 from app.api.reference import router as reference_router
 from app.config import settings
@@ -71,5 +72,6 @@ async def handle_unexpected(_: Request, exc: Exception) -> JSONResponse:
 
 app.include_router(health_router)
 app.include_router(auth_router)
+app.include_router(google_router)
 app.include_router(events_router)
 app.include_router(reference_router)

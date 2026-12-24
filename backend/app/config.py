@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     JWT_SECRET: str = Field(min_length=32)
     ACCESS_TOKEN_MINUTES: int = 30
     REFRESH_TOKEN_DAYS: int = 30
+    # Adresses publiques de l'API et du site.
+    API_URL: str = "http://localhost:8010"
+    FRONTEND_URL: str = "http://localhost:3000"
+    GOOGLE_CLIENT_ID: str = ""
+    GOOGLE_CLIENT_SECRET: str = ""
     NATS_URL: str = "nats://localhost:4232"
     CRAWLER_USER_AGENT: str = "event-calendar-bot/0.1"
     CRAWL_DELAY_SECONDS: float = 2.0
