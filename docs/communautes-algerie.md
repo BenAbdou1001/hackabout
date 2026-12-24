@@ -44,8 +44,8 @@ Cyberparc de Sidi Abdellah, DjazairIA Incubator.
 
 ## Autres pistes
 
-- **DZ Event** (dzevent.com) : agenda général algérien avec une API officielle gratuite. Le
-  connecteur est prêt, il manque la clé.
+- **DZ Event** (dzevent.com) : agenda général algérien, branché par son API officielle gratuite (7
+  catégories). Demander leur accord avant le lancement public.
 - **founders.coffee/ar/algeria** : hackathons et ateliers, pas de données lisibles.
 - **Universités** : estin.dz et univ-khenchela.dz sont lisibles, mais leurs events sont surtout des
   colloques sans rapport avec la tech.

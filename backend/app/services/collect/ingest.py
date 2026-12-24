@@ -39,6 +39,12 @@ def normalize_title(title: str) -> str:
     return re.sub(r"[\W_]+", " ", text_).strip()
 
 
+def _same_start(a: str, b: str) -> bool:
+    """Meme titre, ou l'un est l'autre suivi d'un sous-titre."""
+    short, long = sorted((a.split(), b.split()), key=len)
+    return a == b or (len(short) >= 3 and long[: len(short)] == short)
+
+
 def _columns(data: ExtractedEvent) -> dict[str, Any]:
     return {k: v for k, v in data.model_dump().items() if k not in NOT_COLUMNS}
 
@@ -70,7 +76,7 @@ async def find_duplicate(
         both_online = data.format == event.format == EventFormat.ONLINE
         if title == other and (same_city or both_online):
             return event, None
-        if SequenceMatcher(None, title, other).ratio() >= 0.8 or title == other:
+        if _same_start(title, other) or SequenceMatcher(None, title, other).ratio() >= 0.8:
             possible = possible or event
     return None, possible
 

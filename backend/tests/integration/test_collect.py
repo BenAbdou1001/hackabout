@@ -1,11 +1,12 @@
 from datetime import UTC, datetime, timedelta
 
 import httpx
+import pytest
 from sqlalchemy import select
 
 from app.models import ChangeStatus, Event, EventChange, EventStatus, Source
 from app.services.collect.run import next_interval
-from tests.integration.conftest import when
+from tests.integration.conftest import BASE, when
 
 
 async def test_untrusted_source_goes_to_moderation(site, visit, make_source, rows):
@@ -194,3 +195,20 @@ async def test_event_already_over_is_not_imported(site, visit, make_source, rows
     await visit(await make_source())
     [event] = await rows(Event)
     assert event.starts_at > datetime.now(UTC)
+
+
+@pytest.mark.parametrize(
+    ("other", "flagged"),
+    [
+        ("Algeria Mobile Summit 2027 — Shaping the Future of Mobile in Algeria", True),
+        ("Algeria Mobile Developers Day, une autre journee pour les developpeurs", False),
+    ],
+)
+async def test_subtitle_does_not_hide_a_duplicate(site, visit, make_source, rows, other, flagged):
+    site.put("a", name="Algeria Mobile Summit 2027")
+    await visit(await make_source())
+    del site.events["a"]
+    site.put("b", name=other)
+    await visit(await make_source(f"{BASE}/?autre"))
+    first, second = await rows(Event)
+    assert second.possible_duplicate_of == (first.id if flagged else None)
