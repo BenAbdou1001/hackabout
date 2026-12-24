@@ -16,6 +16,7 @@ from app.services.collect.fetcher import Fetcher, FetchError, NotAllowed
 from app.services.collect.ingest import create_event, find_duplicate, lock
 
 TIMEZONE = "Africa/Algiers"
+MAX_IMAGE = 5 * 1024 * 1024
 
 
 async def _tag_slugs(session: AsyncSession) -> list[str]:

@@ -6,22 +6,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-from app.api.admin import router as admin_router
 from app.api.events import router as events_router
 from app.api.health import router as health_router
-from app.api.imports import router as imports_router
 from app.api.reference import router as reference_router
 from app.config import settings
 from app.database import engine
-from app.exceptions import HTTPBaseException
+from app.exceptions import AppError
 from app.logger import logger
-from app.services.queue import close_queue
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     yield
-    await close_queue()
     await engine.dispose()
 
 
@@ -42,8 +38,8 @@ def _error(code: int, message: object, extra: dict | None = None) -> JSONRespons
     )
 
 
-@app.exception_handler(HTTPBaseException)
-async def handle_app_error(_: Request, exc: HTTPBaseException) -> JSONResponse:
+@app.exception_handler(AppError)
+async def handle_app_error(_: Request, exc: AppError) -> JSONResponse:
     return _error(exc.code, exc.message, exc.extra_details)
 
 
@@ -61,5 +57,3 @@ async def handle_unexpected(_: Request, exc: Exception) -> JSONResponse:
 app.include_router(health_router)
 app.include_router(events_router)
 app.include_router(reference_router)
-app.include_router(admin_router)
-app.include_router(imports_router)

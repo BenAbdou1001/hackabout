@@ -1,7 +1,7 @@
 from typing import Any
 
 
-class HTTPBaseException(Exception):
+class AppError(Exception):
     code = 500
     message = "Erreur interne"
 
@@ -11,31 +11,21 @@ class HTTPBaseException(Exception):
         super().__init__(self.message)
 
 
-class NotFound(HTTPBaseException):
+class NotFound(AppError):
     code = 404
     message = "Introuvable"
 
 
-class Forbidden(HTTPBaseException):
-    code = 403
-    message = "Acces refuse"
-
-
-class Conflict(HTTPBaseException):
+class Conflict(AppError):
     code = 409
     message = "Conflit"
 
 
-class BadRequest(HTTPBaseException):
+class BadRequest(AppError):
     code = 400
     message = "Requete invalide"
 
 
-class ServiceUnavailable(HTTPBaseException):
+class ServiceUnavailable(AppError):
     code = 503
     message = "Service indisponible"
-
-
-class FileTooLarge(HTTPBaseException):
-    code = 413
-    message = "Fichier trop lourd"

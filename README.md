@@ -39,19 +39,33 @@ Un worker séparé visite chaque source quand son heure est venue (de 6 h à 7 j
 Un event qui disparaît passe « à confirmer » après deux visites, jamais « annulé » d'office.
 Une source en échec 5 fois de suite est mise en pause.
 
-Tout se gère par les routes `/admin` avec l'en-tête `X-Admin-Key` (`ADMIN_API_KEY` dans `.env`).
-Pour une page qui liste des events, `follow_links` indique quels liens suivre, par exemple
-`/events/details/` pour un chapitre GDG.
+## Administration
 
-## Import d'une affiche ou d'un lien
+Il n'y a aucune route d'administration : tout passe par des commandes, sur la machine qui a accès à
+la base. Les listes affichent des identifiants courts, à réutiliser tels quels.
 
-- `POST /admin/import/poster` : une image (JPEG, PNG ou WebP, 5 Mo maximum), avec en option la
-  légende du post et son lien. Demande `GEMINI_API_KEY` dans `.env`
-  ([clé gratuite](https://aistudio.google.com/apikey)).
-- `POST /admin/import/link` : une page web. Les données structurées sont lues directement ; le
-  modèle ne sert que s'il n'y en a pas.
+```sh
+make sources                                  # sources, dernière visite, erreurs
+make source-add url=https://... name="GDG Alger" country=DZ follow=/events/details/
+make source-set id=4395a62c do=trust          # trust, untrust, pause ou resume
+make source-check id=4395a62c                 # visiter maintenant
+make pending                                  # events à valider
+make show id=...                              # fiche complète
+make approve id=...
+make reject id=...
+make merge id=... into=...                    # fusionner un doublon
+make changes                                  # changements de date, lieu ou prix à valider
+make change id=... do=approve                 # ou do=reject
+make poster file=affiche.jpg source=https://...
+make link url=https://...
+```
 
-La fiche arrive toujours en modération, avec la liste des points incertains (`doubts`).
+`follow` sert pour une page qui liste des events : il indique quels liens suivre.
+
+`make link` lit les données structurées de la page ; le modèle ne sert que s'il n'y en a pas.
+`make poster` accepte une image JPEG, PNG ou WebP de 5 Mo maximum et demande `GEMINI_API_KEY` dans
+`.env` ([clé gratuite](https://aistudio.google.com/apikey)). La fiche arrive toujours en modération,
+avec la liste des points incertains.
 
 Avec l'offre gratuite de Gemini, Google peut réutiliser et faire relire ce qu'on lui envoie : n'y
 envoyer que des annonces déjà publiques. Servir des utilisateurs de l'EEE, de Suisse ou du

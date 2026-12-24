@@ -1,5 +1,10 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down logs ps migrate migration test lint check
+.PHONY: help setup up down logs ps migrate migration test lint check \
+        sources source-add source-set source-check pending show approve reject merge \
+        changes change poster link
+
+# Lance depuis la racine : les chemins de fichiers restent ceux du terminal.
+CLI := PYTHONPATH=backend uv run --project backend python -m app.cli
 
 help: ## Affiche cette aide
 	@awk 'BEGIN{FS=":.*## "} /^[a-z-]+:.*## /{printf "  \033[36m%-12s\033[0m %s\n",$$1,$$2}' $(MAKEFILE_LIST)
@@ -34,3 +39,44 @@ lint: ## Verifie le style
 	cd backend && uv run ruff check . && uv run ruff format --check .
 
 check: lint test ## Lint + tests
+
+sources: ## Liste les sources
+	@$(CLI) sources
+
+source-add: ## Ajoute une source (url= name= [country= follow= kind= organizer=])
+	@$(CLI) source-add '$(url)' --name '$(name)' $(if $(country),--country '$(country)') \
+	  $(if $(follow),--follow '$(follow)') $(if $(kind),--kind '$(kind)') \
+	  $(if $(organizer),--organizer '$(organizer)')
+
+source-set: ## Change une source (id= do=trust|untrust|pause|resume)
+	@$(CLI) source-set '$(id)' '$(do)'
+
+source-check: ## Visite une source maintenant (id=)
+	@$(CLI) source-check '$(id)'
+
+pending: ## Liste les events a valider
+	@$(CLI) events
+
+show: ## Affiche une fiche complete (id=)
+	@$(CLI) show '$(id)'
+
+approve: ## Publie un event (id=)
+	@$(CLI) approve '$(id)'
+
+reject: ## Refuse un event (id=)
+	@$(CLI) reject '$(id)'
+
+merge: ## Fusionne un doublon (id= into=)
+	@$(CLI) merge '$(id)' '$(into)'
+
+changes: ## Liste les changements a valider
+	@$(CLI) changes
+
+change: ## Traite un changement (id= do=approve|reject)
+	@$(CLI) change '$(id)' '$(do)'
+
+poster: ## Importe une affiche (file= [source=])
+	@$(CLI) poster '$(file)' $(if $(source),--source-url '$(source)')
+
+link: ## Importe un event depuis une page (url=)
+	@$(CLI) link '$(url)'
