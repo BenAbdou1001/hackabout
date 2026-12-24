@@ -29,6 +29,11 @@ def database_url() -> str:
     return url
 
 
+@pytest.fixture(autouse=True)
+def no_real_email(monkeypatch):
+    monkeypatch.setattr(settings, "SMTP_HOST", "")
+
+
 @pytest.fixture
 async def session_factory(database_url: str) -> AsyncIterator[async_sessionmaker[AsyncSession]]:
     engine = create_async_engine(database_url, poolclass=NullPool)

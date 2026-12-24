@@ -79,6 +79,9 @@ Les communautés suivies sont dans [docs/communautes-algerie.md](docs/communaute
 - **Connexion** (`/auth`) : email et mot de passe, ou Google si `GOOGLE_CLIENT_ID` et
   `GOOGLE_CLIENT_SECRET` sont remplis. Les jetons sont dans des cookies httpOnly ; se déconnecter
   ferme vraiment la session.
+- **Emails** : lien pour confirmer son adresse (2 jours) ou changer un mot de passe oublié (1 heure,
+  une seule fois). Envoi par SMTP (`SMTP_*`, `MAIL_FROM`) ; sans réglage, en développement, le lien
+  s'affiche dans les journaux de l'API.
 - **Espace personnel** (`/me`) : favoris, notifications, profil d'organisateur et events du club.
 - **Organisateurs** : un event soumis attend la modération. Une fois publié, ses modifications
   repassent par la modération (`make changes`), sauf l'annulation, qui est immédiate.

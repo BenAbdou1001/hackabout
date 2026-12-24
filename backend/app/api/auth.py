@@ -1,18 +1,22 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Response
+from fastapi import APIRouter, BackgroundTasks, Cookie, Response
 
 from app.config import settings
 from app.deps.deps import ClientIp, CurrentSession, CurrentUser, SessionDep
 from app.dto.auth import (
     AccountDeletion,
+    EmailIn,
     LoginIn,
     PasswordChange,
+    PasswordReset,
     ProfilePatch,
     RegisterIn,
+    TokenIn,
     UserOut,
 )
 from app.services import auth as service
+from app.services import email_links
 from app.services.auth import Tokens
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -45,9 +49,14 @@ def clear_auth_cookies(response: Response) -> None:
 
 @router.post("/register", status_code=201)
 async def register(
-    session: SessionDep, data: RegisterIn, ip: ClientIp, response: Response
+    session: SessionDep,
+    data: RegisterIn,
+    ip: ClientIp,
+    response: Response,
+    background: BackgroundTasks,
 ) -> UserOut:
     user, tokens = await service.register(session, data, ip)
+    background.add_task(email_links.send_verification, user)
     set_auth_cookies(response, tokens)
     return UserOut.model_validate(user)
 
@@ -92,6 +101,33 @@ async def change_password(
     session: SessionDep, current: CurrentSession, data: PasswordChange
 ) -> None:
     await service.change_password(session, current, data)
+
+
+@router.post("/verify-email")
+async def verify_email(session: SessionDep, user: CurrentUser, data: TokenIn) -> UserOut:
+    return UserOut.model_validate(await email_links.verify_email(session, user, data.token))
+
+
+@router.post("/verify-email/send", status_code=204)
+async def resend_verification(
+    session: SessionDep, user: CurrentUser, background: BackgroundTasks
+) -> None:
+    if await email_links.resend_verification(session, user):
+        background.add_task(email_links.send_verification, user)
+
+
+@router.post("/password/forgot", status_code=204)
+async def forgot_password(
+    session: SessionDep, data: EmailIn, ip: ClientIp, background: BackgroundTasks
+) -> None:
+    """Meme reponse que le compte existe ou non."""
+    if user := await email_links.request_reset(session, data.email, ip):
+        background.add_task(email_links.send_reset, user)
+
+
+@router.post("/password/reset", status_code=204)
+async def reset_password(session: SessionDep, data: PasswordReset, ip: ClientIp) -> None:
+    await email_links.reset_password(session, data, ip)
 
 
 @router.post("/me/delete", status_code=204)

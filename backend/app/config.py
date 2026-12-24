@@ -19,6 +19,12 @@ class Settings(BaseSettings):
     FRONTEND_URL: str = "http://localhost:3000"
     GOOGLE_CLIENT_ID: str = ""
     GOOGLE_CLIENT_SECRET: str = ""
+    # Emails : vide = non envoyes (en developpement, le lien s'affiche dans les journaux).
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    MAIL_FROM: str = ""
     NATS_URL: str = "nats://localhost:4232"
     CRAWLER_USER_AGENT: str = "event-calendar-bot/0.1"
     CRAWL_DELAY_SECONDS: float = 2.0
