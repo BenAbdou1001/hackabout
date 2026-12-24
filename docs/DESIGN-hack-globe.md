@@ -2,7 +2,7 @@
 
 > A global discovery platform for hackathons and tech events, organized by country. The world is a jigsaw puzzle: a flat, carefully cut map where the country you pick lifts out of the board.
 
-**Mockup:** [HackGlobe in Figma](https://www.figma.com/), page "Home". The home page is designed for desktop (1440px). The country page, the event page and mobile are described here but not drawn yet.
+**Mockup:** [HackGlobe in Figma](https://www.figma.com/), page "Home". The home page and the country page are designed for desktop (1440px). The event page and mobile are described here but not drawn yet.
 
 ---
 
@@ -191,7 +191,7 @@ A country without events opens the same panel with `No upcoming events yet` and 
 
 - A window on the real map, zoomed on the country of the event, with its piece lifted in red among its neighbors
 - One large window (888 × 512) and two small ones (440 × 196)
-- Below: event name, then one line with city, dates and price, and a `Register` button on the right
+- Below the window: event name, then one line with city, dates and price, and a `Register` button on the right
 
 ### 6.3 Event Row
 
@@ -315,28 +315,34 @@ Horizontal row of dropdowns, below the page title.
 
 ### 7.2 Country Page (`/country/dz`)
 
-To be drawn.
-
 ```
 ┌──────────────────────────────────────────────┐
-│ Navbar                                        │
+│ Navbar                                        │  sea
+│ ← World map                                   │
+│                              real map,        │
+│ Algeria                      country lifted   │
+│ North Africa                 in red among     │
+│ 7 upcoming events            its neighbors    │
+│ [ Submit an event ]                           │
 ├──────────────────────────────────────────────┤
-│ Algeria                      window on the    │
-│ North Africa                 map, Algeria     │
-│ 7 upcoming events            lifted in red    │
+│ Upcoming events                               │  white
+│ [ Filters ]                     [ Search ]    │
+│ 14 Jan   row            26–28 Jan  row        │
+│ 27–30 Jan row           23 Mar     row        │
 ├──────────────────────────────────────────────┤
-│ [ Filter bar ]                                │
-│                                               │
-│ row                     row                   │
-│ row                     row                   │
-│ [ Load more ]                                 │
+│ Elsewhere in Africa                           │  sea
+│ Nigeria   South Africa   Egypt    Morocco     │
 ├──────────────────────────────────────────────┤
-│ Footer                                        │
+│ Footer                                        │  night
 └──────────────────────────────────────────────┘
 ```
 
-- Neighboring countries can be clicked on the map window to move from one to another
-- Number of events by type (hackathons, meetups, conferences) next to the filters
+- Country name at `120px`, on the empty side of the map. The map window is `720px` high, below the navigation bar
+- Neighbors show their name and count, and can be clicked to move from one country to another
+- Event rows start with the date (National Park, `26px`) instead of the silhouette: it would be the same on every row
+- `Restricted access` when the event is not open to everyone and the condition is unknown
+- `Elsewhere in {region}`: the four other countries of the region with the most events
+- More than 20 events: `Load more` button under the rows
 - Mobile: map on top, rows below, filters collapsed
 
 ### 7.3 Event Page (`/event/{slug}`)
