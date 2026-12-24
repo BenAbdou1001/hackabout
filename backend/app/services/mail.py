@@ -1,4 +1,4 @@
-"""Envoi d'emails par SMTP, donc avec n'importe quel service."""
+"""Send emails over SMTP, so with any provider."""
 
 import asyncio
 import smtplib
@@ -24,12 +24,12 @@ def _send(message: EmailMessage) -> None:
 
 
 async def send(to: str, subject: str, body: str) -> None:
-    """Appele apres la reponse : une panne est journalisee, jamais montree au visiteur."""
+    """Called after the response: a failure is logged, never shown to the visitor."""
     if not (settings.SMTP_HOST and settings.MAIL_FROM):
         if settings.ENV == "development":
-            logger.info("Email non envoye (SMTP_HOST vide) : %s\n%s", subject, body)
+            logger.info("Email not sent (SMTP_HOST is empty): %s\n%s", subject, body)
         else:
-            logger.error("Email non envoye : SMTP_HOST ou MAIL_FROM manque")
+            logger.error("Email not sent: SMTP_HOST or MAIL_FROM is missing")
         return
     message = EmailMessage()
     message["From"], message["To"], message["Subject"] = settings.MAIL_FROM, to, subject
@@ -37,5 +37,5 @@ async def send(to: str, subject: str, body: str) -> None:
     try:
         await asyncio.to_thread(_send, message)
     except (OSError, smtplib.SMTPException) as exc:
-        # Le texte de l'erreur peut contenir l'adresse du destinataire.
-        logger.error("Email non envoye : %s", type(exc).__name__)
+        # The error text may contain the recipient's address.
+        logger.error("Email not sent: %s", type(exc).__name__)

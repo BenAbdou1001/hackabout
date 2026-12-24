@@ -10,7 +10,7 @@ from app.exceptions import NotFound
 from app.models import Bookmark, Event, EventStatus, Notification, NotificationType, Organizer
 from app.models.event import PUBLIC_STATUSES
 
-# Les champs qui changent la venue de quelqu'un. Une description corrigee ne merite pas d'alerte.
+# Fields that affect someone's visit. A corrected description is not worth an alert.
 IMPORTANT = {
     "starts_at", "ends_at", "registration_deadline", "format", "country_code", "city", "venue",
     "is_free", "price", "registration_url",
@@ -23,7 +23,7 @@ BY_STATUS = {
 
 
 async def notify_followers(session: AsyncSession, event: Event, fields: set[str]) -> None:
-    """Previent, une seule fois par lot de changements, ceux qui ont l'event en favori."""
+    """Notify those who bookmarked the event, only once per batch of changes."""
     if event.status not in PUBLIC_STATUSES:
         return
     end = event.ends_at or event.starts_at
@@ -87,7 +87,7 @@ async def inbox(
 async def mark_read(
     session: AsyncSession, user_id: uuid.UUID, notification_id: uuid.UUID | None = None
 ) -> None:
-    """Une notification, ou toutes si aucun identifiant n'est donne."""
+    """One notification, or all of them if no id is given."""
     query = update(Notification).where(Notification.user_id == user_id)
     if notification_id:
         query = query.where(Notification.id == notification_id)

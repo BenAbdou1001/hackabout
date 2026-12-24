@@ -49,7 +49,7 @@ services:
       postgres:
         condition: service_healthy
 
-  # Visite les sources. Attend l'API, qui applique les migrations.
+  # Visits the sources. Waits for the API, which applies the migrations.
   worker:
     build: ./backend
     env_file: .env

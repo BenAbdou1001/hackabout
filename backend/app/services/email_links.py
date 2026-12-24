@@ -1,4 +1,4 @@
-"""Liens envoyes par email : verifier son adresse, choisir un nouveau mot de passe."""
+"""Links sent by email: confirm an address, choose a new password."""
 
 import hashlib
 import uuid
@@ -40,17 +40,17 @@ def _read(token: str, kind: str) -> dict:
 
 
 def _password_mark(user: User) -> str:
-    """Change avec le mot de passe : un lien deja utilise ne marche plus."""
+    """Changes with the password: a link that was already used no longer works."""
     return hashlib.sha256((user.password_hash or "").encode()).hexdigest()
 
 
 def _link(path: str, token: str) -> str:
-    # Apres le # : le jeton n'arrive ni dans les journaux du serveur ni chez un site tiers.
+    # After the #: the token reaches neither the server logs nor a third-party site.
     return f"{settings.FRONTEND_URL.rstrip('/')}{path}#token={token}"
 
 
-# Les textes ne reprennent jamais le nom saisi : n'importe qui peut s'inscrire avec l'adresse
-# d'un autre et y glisser son propre message.
+# The texts never include the name entered: anyone can sign up with someone else's
+# address and slip their own message into it.
 
 
 async def send_verification(user: User) -> None:
@@ -71,8 +71,8 @@ async def resend_verification(session: AsyncSession, user: User) -> bool:
 
 
 async def verify_email(session: AsyncSession, user: User, token: str) -> User:
-    """Il faut aussi etre connecte : sinon, en cliquant, le vrai proprietaire de l'adresse
-    validerait le compte qu'un autre a cree avec."""
+    """The user must also be logged in: otherwise, by clicking, the real owner of the address
+    would confirm the account someone else created with it."""
     if _read(token, "verify")["sub"] != str(user.id):
         raise BadRequest("This link belongs to another account")
     user.email_verified = True
@@ -107,6 +107,6 @@ async def reset_password(session: AsyncSession, data: PasswordReset, ip: str) ->
     if user is None or claims.get("mark") != _password_mark(user):
         raise BadRequest("This link is invalid or has expired")
     user.password_hash = password_hash
-    user.email_verified = True  # le lien est arrive dans sa boite
+    user.email_verified = True  # the link reached their inbox
     await close_all_sessions(session, user.id)
     await session.commit()

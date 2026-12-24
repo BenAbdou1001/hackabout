@@ -54,7 +54,7 @@ class OrganizerOut(BaseModel):
 
 
 class EventFields(BaseModel):
-    """Champs qu'un organisateur peut remplir. Le nom du club vient de son profil."""
+    """Fields an organizer can fill in. The club name comes from their profile."""
 
     description: Annotated[str, _text(20_000)] | None = None
     ends_at: AwareDatetime | None = None

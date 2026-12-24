@@ -1,7 +1,7 @@
 [project]
 name = "hackglobe-backend"
 version = "0.1.0"
-description = "API HackGlobe"
+description = "HackGlobe API"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.20.1",

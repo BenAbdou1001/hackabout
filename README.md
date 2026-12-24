@@ -1,19 +1,19 @@
 # HackGlobe
 
-Plateforme de découverte d'événements tech par pays (hackathons, conférences, meetups, CTF...),
-avec un focus Afrique / MENA. Pays pilote : l'Algérie.
+A platform to discover tech events by country (hackathons, conferences, meetups, CTFs...),
+all over the world. Pilot country: Algeria.
 
-## Démarrer
+## Getting started
 
-Prérequis : Docker et [uv](https://docs.astral.sh/uv/).
+Requirements: Docker and [uv](https://docs.astral.sh/uv/).
 
 ```sh
-make setup   # crée .env avec des mots de passe aléatoires
-make up      # API sur http://localhost:8010/docs, PostgreSQL sur :5442
+make setup   # creates .env with random passwords
+make up      # API on http://localhost:8010/docs, PostgreSQL on :5442
 make check   # lint + tests
 ```
 
-Sur un volume neuf, crée une fois la base de tests :
+On a fresh volume, create the test database once:
 
 ```sh
 docker compose exec postgres sh -c 'createdb -U "$POSTGRES_USER" hackglobe_test'
@@ -21,128 +21,130 @@ docker compose exec postgres sh -c 'createdb -U "$POSTGRES_USER" hackglobe_test'
 
 ## Architecture
 
-FastAPI asynchrone et PostgreSQL, en couches :
-`app/api` (routes) → `app/services` (logique) → `app/repositories` (requêtes) → `app/models`.
-Les schémas d'entrée et de sortie sont dans `app/dto`, les migrations dans `alembic/`.
+Asynchronous FastAPI and PostgreSQL, in layers:
+`app/api` (routes) → `app/services` (logic) → `app/repositories` (queries) → `app/models`.
+Input and output schemas are in `app/dto`, migrations in `alembic/`.
 
-Un champ vide veut dire « non précisé » : on n'invente jamais une date ou un prix.
+An empty field means "not specified": a date or a price is never made up.
 
-## Collecte
+The design of the site is described in [docs/DESIGN-hack-globe.md](docs/DESIGN-hack-globe.md).
 
-Un worker séparé visite chaque source quand son heure est venue (de 6 h à 7 jours selon son activité) :
+## Collection
 
-1. il lit la page (`schema.org/Event`) ou le calendrier `.ics`, en respectant `robots.txt` ;
-2. il compare avec la dernière version lue et ne traite que ce qui a changé ;
-3. il rattache les doublons à la fiche existante, ou les signale en cas de doute ;
-4. il publie si la source est fiable (`is_trusted`), sinon l'event attend en modération.
+A separate worker visits each source when its time comes (every 6 hours to 7 days, depending on activity):
 
-Un event qui disparaît passe « à confirmer » après deux visites, jamais « annulé » d'office.
-Une source en échec 5 fois de suite est mise en pause.
+1. it reads the page (`schema.org/Event`) or the `.ics` calendar, and respects `robots.txt`;
+2. it compares with the last version read and only handles what changed;
+3. it attaches duplicates to the existing record, or flags them when in doubt;
+4. it publishes if the source is trusted (`is_trusted`), otherwise the event waits for moderation.
+
+An event that disappears becomes "to confirm" after two visits, never "cancelled" automatically.
+A source that fails 5 times in a row is paused.
 
 ## DZ Event
 
-L'API officielle de dzevent.com est gratuite : crée une clé dans les paramètres de ton compte, mets-la
-dans `DZEVENT_API_KEY`, lance `make up`, puis ajoute une source par catégorie :
+The official API of dzevent.com is free: create a key in your account settings, put it in
+`DZEVENT_API_KEY`, run `make up`, then add one source per category:
 
 ```bash
-make source-add kind=dzevent country=DZ name="DZ Event technologie" \
+make source-add kind=dzevent country=DZ name="DZ Event technology" \
   url="https://www.dzevent.com/api/v1/events?category=technologie"
 ```
 
-Autres catégories utiles : `cybersecurite-et-protection-de-la-vie-privee`, `informatique-en-cloud`,
+Other useful categories: `cybersecurite-et-protection-de-la-vie-privee`, `informatique-en-cloud`,
 `intelligence-artificielle-ia-et-apprentissage-automatique-ml`, `startups-et-entrepreneuriat`,
 `robotique-et-automatisation`.
 
-## Events du monde entier
+## Events worldwide
 
-| Fichier | Contenu |
+| File | Content |
 |---|---|
-| `sources/monde.csv` | bases libres (developers.events, confs.tech, Hack Club) et tous les GDG et CNCF |
-| `sources/grands-events.csv` | sites officiels des grands salons (Web Summit, CES, MWC...), lus par Gemini |
-| `sources/events-verifies.csv` | grands events dont le site refuse les robots, vérifiés à la main |
+| `sources/world.csv` | free databases (developers.events, confs.tech, Hack Club) and all GDG and CNCF chapters |
+| `sources/major-events.csv` | official sites of major shows (Web Summit, CES, MWC...), read by Gemini |
+| `sources/verified-events.csv` | major events whose site refuses robots, checked by hand |
 
-`make sources-import file=...` pour les deux premiers, `make events-import file=...` pour le troisième.
+`make sources-import file=...` for the first two, `make events-import file=...` for the third.
 
-Le worker visite ensuite le site officiel de chaque event publié pour compléter le prix, le lieu et
-qui peut participer. Il ne remplit que les champs vides, et seulement si le site parle bien de la même
-édition. `ai_fields` liste les champs lus par le modèle.
+The worker then visits the official site of each published event to complete the price, the place and
+who can attend. It only fills in empty fields, and only if the site is about the same edition.
+`ai_fields` lists the fields read by the model.
 
-On ne lit jamais les sites dont les conditions refusent la reprise de leur contenu (Luma, MLH,
-Meetup, Devpost...) : un event trouvé ailleurs peut seulement pointer vers eux.
+Sites whose terms refuse content reuse (Luma, MLH, Meetup, Devpost...) are never read: an event
+found elsewhere can only link to them.
 
 ## Instagram
 
-Le worker lit les affiches des clubs par l'API officielle de Meta, puis Gemini en tire une fiche, qui
-attend toujours la modération. Il faut `GEMINI_API_KEY`, et :
+The worker reads club posters through Meta's official API, then Gemini turns them into a record, which
+always waits for moderation. It needs `GEMINI_API_KEY`, and:
 
-1. un compte Instagram **professionnel** pour HackGlobe, relié à une page Facebook ;
-2. une app sur https://developers.facebook.com/apps, avec l'API Instagram (connexion Facebook) ;
-3. un jeton avec `instagram_basic`, `instagram_manage_insights` et `pages_read_engagement`, dans
-   `INSTAGRAM_ACCESS_TOKEN` ;
-4. l'identifiant de notre compte Instagram dans `INSTAGRAM_USER_ID`.
+1. a **professional** Instagram account for HackGlobe, linked to a Facebook page;
+2. an app on https://developers.facebook.com/apps, with the Instagram API (Facebook login);
+3. a token with `instagram_basic`, `instagram_manage_insights` and `pages_read_engagement`, in
+   `INSTAGRAM_ACCESS_TOKEN`;
+4. the id of our Instagram account in `INSTAGRAM_USER_ID`.
 
 ```bash
 make source-add kind=instagram country=DZ name="Shellmates" organizer="Shellmates" \
   url="https://www.instagram.com/shellmates/"
 ```
 
-Les 25 clubs algériens déjà identifiés s'ajoutent d'un coup, sans doublon si on relance :
+The 25 Algerian clubs already identified can be added at once, without duplicates if run again:
 `make sources-import file=sources/instagram-dz.csv`.
 
-Seuls les comptes professionnels sont lisibles. Chaque publication n'est lue qu'une fois, 5 par visite
-au maximum, et celles de plus de 45 jours sont ignorées.
+Only professional accounts can be read. Each post is read only once, 5 per visit at most, and posts
+older than 45 days are ignored.
 
-Les communautés suivies sont dans [docs/communautes-algerie.md](docs/communautes-algerie.md).
+The communities we follow are listed in [docs/algeria-communities.md](docs/algeria-communities.md).
 
-## Comptes
+## Accounts
 
-- **Connexion** (`/auth`) : email et mot de passe, ou Google si `GOOGLE_CLIENT_ID` et
-  `GOOGLE_CLIENT_SECRET` sont remplis. Les jetons sont dans des cookies httpOnly ; se déconnecter
-  ferme vraiment la session.
-- **Emails** : lien pour confirmer son adresse (2 jours) ou changer un mot de passe oublié (1 heure,
-  une seule fois). Envoi par SMTP (`SMTP_*`, `MAIL_FROM`) ; sans réglage, en développement, le lien
-  s'affiche dans les journaux de l'API.
-- **Espace personnel** (`/me`) : favoris, notifications, profil d'organisateur et events du club.
-- **Organisateurs** : un event soumis attend la modération. Une fois publié, ses modifications
-  repassent par la modération (`make changes`), sauf l'annulation, qui est immédiate.
-- **Notifications** : ceux qui ont un event en favori sont prévenus si la date, le lieu, le prix ou
-  le statut change.
+- **Sign-in** (`/auth`): email and password, or Google if `GOOGLE_CLIENT_ID` and
+  `GOOGLE_CLIENT_SECRET` are set. Tokens are in httpOnly cookies; logging out really closes the
+  session.
+- **Emails**: a link to confirm an address (2 days) or change a forgotten password (1 hour, single
+  use). Sent over SMTP (`SMTP_*`, `MAIL_FROM`); without these settings, in development, the link is
+  printed in the API logs.
+- **Personal space** (`/me`): bookmarks, notifications, organizer profile and club events.
+- **Organizers**: a submitted event waits for moderation. Once published, its edits go back through
+  moderation (`make changes`), except cancellation, which is immediate.
+- **Notifications**: people who bookmarked an event are told when its date, place, price or status
+  changes.
 
-En production : `ENV=production`, HTTPS, et `ALLOWED_ORIGINS`, `API_URL` et `FRONTEND_URL` avec les
-vraies adresses.
+In production: `ENV=production`, HTTPS, and `ALLOWED_ORIGINS`, `API_URL` and `FRONTEND_URL` with the
+real addresses.
 
 ## Administration
 
-Il n'y a aucune route d'administration : tout passe par des commandes, sur la machine qui a accès à
-la base. Les listes affichent des identifiants courts, à réutiliser tels quels.
+There is no administration route: everything goes through commands, on the machine that has access to
+the database. Lists show short ids, which can be reused as they are.
 
 ```sh
-make sources                                  # sources, dernière visite, erreurs
-make source-add url=https://... name="GDG Alger" country=DZ follow=/events/details/
-make source-set id=4395a62c do=trust          # trust, untrust, pause ou resume
-make source-check id=4395a62c                 # visiter maintenant
-make pending                                  # events à valider
-make show id=...                              # fiche complète
+make sources                                  # sources, last visit, errors
+make source-add url=https://... name="GDG Algiers" country=DZ follow=/events/details/
+make source-set id=4395a62c do=trust          # trust, untrust, pause or resume
+make source-check id=4395a62c                 # visit now
+make pending                                  # events to review
+make show id=...                              # full record
 make approve id=...
 make reject id=...
-make merge id=... into=...                    # fusionner un doublon
-make changes                                  # changements de date, lieu ou prix à valider
-make change id=... do=approve                 # ou do=reject
-make edit id=... field=city value="Oran"       # corriger une fiche
-make feature id=... do=on                     # mettre en avant
-make reports                                  # signalements des utilisateurs
+make merge id=... into=...                    # merge a duplicate
+make changes                                  # date, place or price changes to review
+make change id=... do=approve                 # or do=reject
+make edit id=... field=city value="Oran"      # correct a record
+make feature id=... do=on                     # feature an event
+make reports                                  # user reports
 make report-close id=...
-make poster file=affiche.jpg source=https://...
+make poster file=poster.jpg source=https://...
 make link url=https://...
 ```
 
-`follow` sert pour une page qui liste des events : il indique quels liens suivre.
+`follow` is for a page that lists events: it says which links to follow.
 
-`make link` lit les données structurées de la page ; le modèle ne sert que s'il n'y en a pas.
-`make poster` accepte une image JPEG, PNG ou WebP de 5 Mo maximum et demande `GEMINI_API_KEY` dans
-`.env` ([clé gratuite](https://aistudio.google.com/apikey)). La fiche arrive toujours en modération,
-avec la liste des points incertains.
+`make link` reads the structured data of the page; the model is only used when there is none.
+`make poster` accepts a JPEG, PNG or WebP image of 5 MB at most and needs `GEMINI_API_KEY` in
+`.env` ([free key](https://aistudio.google.com/apikey)). The record always goes to moderation, with
+the list of uncertain points.
 
-Avec l'offre gratuite de Gemini, Google peut réutiliser et faire relire ce qu'on lui envoie : n'y
-envoyer que des annonces déjà publiques. Servir des utilisateurs de l'EEE, de Suisse ou du
-Royaume-Uni demande l'offre payante.
+With Gemini's free tier, Google may reuse what is sent and have it reviewed by people: only send
+announcements that are already public. Serving users in the EEA, Switzerland or the United Kingdom
+requires the paid tier.

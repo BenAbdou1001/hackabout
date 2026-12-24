@@ -28,14 +28,14 @@ jobs:
     env:
       DATABASE_URL: postgresql+asyncpg://hackglobe:ci@localhost:5432/hackglobe_test
       TEST_DATABASE_URL: postgresql+asyncpg://hackglobe:ci@localhost:5432/hackglobe_test
-      JWT_SECRET: secret-pour-la-ci-uniquement-0123456789
+      JWT_SECRET: secret-for-ci-only-0123456789-abcdef
     steps:
       - uses: actions/checkout@v4
-      - name: Installer uv
+      - name: Install uv
         run: pipx install uv
       - run: uv sync --locked
       - run: uv run ruff check . && uv run ruff format --check .
-      - name: Migrations dans les deux sens
+      - name: Migrations both ways
         run: |
           uv run alembic upgrade head
           uv run alembic check

@@ -1,4 +1,4 @@
-"""communaute"""
+"""community"""
 
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql

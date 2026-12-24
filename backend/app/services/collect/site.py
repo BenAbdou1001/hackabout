@@ -1,4 +1,4 @@
-"""Lecture du site officiel d'un event : sa page, puis sa page de billets s'il y en a une."""
+"""Read the official site of an event: its page, then its ticket page if there is one."""
 
 import hashlib
 import re
@@ -14,7 +14,7 @@ from app.services import poster
 from app.services.collect.extract import events_from_html
 from app.services.collect.fetcher import Fetcher, FetchError, NotAllowed, NotReady
 
-# Leurs conditions refusent la reprise de leur contenu, ou il faut un compte : on garde le lien.
+# Their terms refuse content reuse, or an account is needed: we only keep the link.
 CLOSED_SITES = (
     "luma.com", "lu.ma", "mlh.io", "mlh.com", "meetup.com", "devpost.com", "devfolio.co",
     "facebook.com", "instagram.com", "linkedin.com", "x.com", "twitter.com",
@@ -42,7 +42,7 @@ def is_closed(url: str) -> bool:
 
 def visible_text(html: str) -> str:
     tree = LexborHTMLParser(html)
-    # Certains sites n'affichent rien sans JavaScript, mais se decrivent pour les moteurs.
+    # Some sites show nothing without JavaScript, but describe themselves to search engines.
     head = [tree.css_first("title").text() if tree.css_first("title") else ""]
     for name in ("description", "og:title", "og:description"):
         for node in tree.css(f'meta[name="{name}"], meta[property="{name}"]'):
@@ -72,20 +72,20 @@ def _tickets_link(html: str, base: str) -> str | None:
 
 async def read_site(url: str, timezone: str, fetcher: Fetcher) -> Site:
     if is_closed(url):
-        raise NotAllowed(f"Site ferme aux robots par ses conditions : {url}")
+        raise NotAllowed(f"Site closed to robots by its terms: {url}")
     page = await fetcher.get(url)
     if page.gone:
-        raise FetchError(f"Page introuvable : {url}")
+        raise FetchError(f"Page not found: {url}")
     if is_closed(page.url):
-        raise NotAllowed(f"Site ferme aux robots par ses conditions : {page.url}")
+        raise NotAllowed(f"Site closed to robots by its terms: {page.url}")
     text = visible_text(page.text)[:MAX_PAGE_TEXT]
     if tickets := _tickets_link(page.text, page.url):
         try:
             extra = await fetcher.get(tickets)
             if not extra.gone and not is_closed(extra.url):
-                text += f"\n\n--- Page des billets ---\n{visible_text(extra.text)[:MAX_PAGE_TEXT]}"
+                text += f"\n\n--- Ticket page ---\n{visible_text(extra.text)[:MAX_PAGE_TEXT]}"
         except FetchError as exc:
-            logger.info("Page des billets ignoree : %s", exc)
+            logger.info("Ticket page skipped: %s", exc)
     return Site(
         url=page.url,
         text=text,
@@ -97,7 +97,7 @@ async def read_site(url: str, timezone: str, fetcher: Fetcher) -> Site:
 async def read_official_page(
     url: str, timezone: str, seen: set[str], tag_slugs: list[str], fetcher: Fetcher
 ) -> tuple[ExtractedEvent | None, str | None]:
-    """(prochaine edition, empreinte de la page), ou (None, None) si rien n'a change."""
+    """(next edition, page fingerprint), or (None, None) if nothing changed."""
     site = await read_site(url, timezone, fetcher)
     if site.fingerprint in seen:
         return None, None
@@ -109,8 +109,8 @@ async def read_official_page(
     except BadRequest:
         return None, site.fingerprint
     if event.starts_at is None:
-        return None, site.fingerprint  # prochaine edition pas encore datee
-    # Une fiche par edition : celle de l'an prochain ne remplace pas la precedente.
+        return None, site.fingerprint  # next edition has no date yet
+    # One record per edition: next year's does not replace the previous one.
     event.key = f"{url}#{event.starts_at.year}"
     event.registration_url = event.registration_url or url
     event.image_url = site.image_url

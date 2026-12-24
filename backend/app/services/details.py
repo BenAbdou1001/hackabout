@@ -1,4 +1,4 @@
-"""Complete les fiches publiees a partir du site officiel : prix, lieu, qui peut participer."""
+"""Complete published records from the official site: price, place, who can attend."""
 
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -16,14 +16,14 @@ from app.services import poster
 from app.services.collect.fetcher import Fetcher, FetchError
 from app.services.collect.site import is_closed, read_site
 
-# Jamais le titre, les dates ni le pays : ils viennent de la source.
+# Never the title, dates or country: they come from the source.
 FILLABLE = (
     "description", "venue", "registration_deadline", "price_includes", "team_min", "team_max",
     "capacity", "level", "language", "eligibility", "open_to_all", "prizes", "sponsors",
     "organizer_name",
 )  # fmt: skip
 PRICE = ("is_free", "price", "currency")
-# Les prix sont souvent annonces plus tard : on repasse.
+# Prices are often announced later: come back.
 RETRY_AFTER = timedelta(days=21)
 SAME_EDITION = timedelta(days=2)
 
@@ -35,7 +35,7 @@ async def next_events(session: AsyncSession, limit: int) -> list[Event]:
         .where(
             Event.status == EventStatus.PUBLISHED,
             Event.starts_at > now,
-            # Une fiche geree par un organisateur lui appartient.
+            # A record managed by an organizer belongs to them.
             Event.organizer_id.is_(None),
             func.coalesce(Event.registration_url, Event.source_url).is_not(None),
             or_(
@@ -43,7 +43,7 @@ async def next_events(session: AsyncSession, limit: int) -> list[Event]:
                 and_(Event.is_free.is_(None), Event.details_checked_at < now - RETRY_AFTER),
             ),
         )
-        # D'abord les fiches les plus vides, puis les plus proches.
+        # Emptiest records first, then the closest ones.
         .order_by(Event.description.is_not(None), Event.starts_at)
         .limit(limit)
     )
@@ -56,7 +56,7 @@ def _missing(event: Event, found: ExtractedEvent) -> dict[str, Any]:
         for name in FILLABLE
         if getattr(event, name) is None and getattr(found, name) not in (None, "")
     }
-    # Le prix et sa devise vont ensemble : jamais la moitie d'une autre source.
+    # Price and currency go together: never half of another source.
     if event.is_free is None and event.price is None and found.is_free is not None:
         values |= {name: getattr(found, name) for name in PRICE}
     return {name: value for name, value in values.items() if value is not None}
@@ -71,7 +71,7 @@ async def _read(
         found = poster.to_event(reading, url, url, "UTC")
     except BadRequest:
         return None, None
-    # Le site montre peut-etre encore l'edition precedente, avec ses anciens prix.
+    # The site may still show the previous edition, with its old prices.
     if found.starts_at is None or abs(found.starts_at - starts_at) > SAME_EDITION:
         return None, None
     return found, site.image_url
@@ -82,7 +82,7 @@ async def complete(
     event_id: uuid.UUID,
     fetcher: Fetcher | None = None,
 ) -> list[str]:
-    """Champs remplis. ServiceUnavailable (quota) laisse la fiche a refaire."""
+    """Fields filled in. ServiceUnavailable (quota) leaves the record to be retried."""
     async with session_factory() as session:
         event = await session.get_one(Event, event_id)
         url, starts_at = event.registration_url or event.source_url or "", event.starts_at
@@ -97,7 +97,7 @@ async def complete(
                 async with httpx.AsyncClient() as client:
                     found, image = await _read(url, starts_at, tag_slugs, Fetcher(client))
         except FetchError as exc:
-            logger.info("Details non lus : %s", exc)
+            logger.info("Details not read: %s", exc)
 
     async with session_factory() as session, session.begin():
         event = await session.get_one(Event, event_id, with_for_update={"of": Event})
@@ -114,14 +114,14 @@ async def complete(
 
 
 async def complete_batch(session_factory: async_sessionmaker[AsyncSession], limit: int) -> int:
-    """Nombre de fiches visitees. S'arrete au premier refus du modele."""
+    """Number of records visited. Stops at the first refusal from the model."""
     async with session_factory() as session:
         ids = [event.id for event in await next_events(session, limit)]
     for done, event_id in enumerate(ids):
         try:
             filled = await complete(session_factory, event_id)
         except ServiceUnavailable as exc:
-            logger.warning("Details en pause : %s", exc.message)
+            logger.warning("Details paused: %s", exc.message)
             return done
-        logger.info("Details de %s : %s", event_id, ", ".join(filled) or "rien de plus")
+        logger.info("Details of %s: %s", event_id, ", ".join(filled) or "nothing more")
     return len(ids)

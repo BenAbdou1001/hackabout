@@ -28,7 +28,7 @@ class EventStatus(StrEnum):
     PENDING = "pending"
     PUBLISHED = "published"
     REJECTED = "rejected"
-    # La page d'origine a disparu : on ne conclut jamais seul a une annulation.
+    # The original page is gone: we never conclude on our own that it was cancelled.
     TO_CONFIRM = "to_confirm"
     CANCELLED = "cancelled"
 
@@ -58,7 +58,7 @@ event_tags = Table(
 
 
 class Event(TimestampMixin, Base):
-    """Fiche d'un evenement. Un champ a None veut dire "non precise" : on n'invente rien."""
+    """An event record. A field set to None means "not specified": nothing is made up."""
 
     __tablename__ = "events"
     __table_args__ = (
@@ -66,7 +66,7 @@ class Event(TimestampMixin, Base):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    # Adresse lisible, fixee a la creation : un lien partage reste valable si le titre change.
+    # Readable address, set on creation: a shared link still works if the title changes.
     slug: Mapped[str] = mapped_column(String(100), unique=True, index=True)
     title: Mapped[str] = mapped_column(String(300))
     description: Mapped[str | None] = mapped_column(Text)
@@ -94,7 +94,7 @@ class Event(TimestampMixin, Base):
     capacity: Mapped[int | None]
     level: Mapped[EventLevel | None] = mapped_column(String(15))
     language: Mapped[str | None] = mapped_column(String(50))
-    # Qui peut participer, avec les mots de l'organisateur.
+    # Who can attend, in the organizer's own words.
     eligibility: Mapped[str | None] = mapped_column(Text)
     open_to_all: Mapped[bool | None]
     prizes: Mapped[str | None] = mapped_column(Text)
@@ -106,15 +106,15 @@ class Event(TimestampMixin, Base):
     image_url: Mapped[str | None] = mapped_column(Text)
     source_url: Mapped[str | None] = mapped_column(Text)
 
-    # Champs completes par un modele depuis le site officiel : a afficher comme "a verifier".
+    # Fields completed by a model from the official site: to be shown as "to check".
     ai_fields: Mapped[list[str] | None] = mapped_column(JSONB(none_as_null=True))
     details_checked_at: Mapped[datetime | None]
 
-    # Compte qui gere la fiche, si elle a ete soumise par un organisateur.
+    # Account managing the record, if an organizer submitted it.
     organizer_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("organizers.id", ondelete="SET NULL"), index=True
     )
-    # Rempli quand la fiche ressemble a une autre sans certitude : a trancher en moderation.
+    # Set when the record looks like another one without certainty: settled in moderation.
     possible_duplicate_of: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("events.id", ondelete="SET NULL")
     )
@@ -125,7 +125,7 @@ class Event(TimestampMixin, Base):
 
 def make_slug(title: str, id_: uuid.UUID) -> str:
     text = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode().lower()
-    # La fin de l'identifiant evite que deux "DevFest 2027" aient la meme adresse.
+    # The end of the id keeps two "DevFest 2027" from sharing an address.
     return f"{re.sub(r'[^a-z0-9]+', '-', text)[:80].strip('-') or 'event'}-{id_.hex[-6:]}"
 
 

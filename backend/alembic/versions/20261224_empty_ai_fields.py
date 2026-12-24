@@ -1,4 +1,4 @@
-"""ai_fields : un vrai vide au lieu du mot null"""
+"""ai_fields: a real empty value instead of the word null"""
 
 from alembic import op
 

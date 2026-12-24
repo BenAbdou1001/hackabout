@@ -43,13 +43,13 @@ async def test_source_lifecycle(run):
     code, out = await run(*ADD)
     assert code == 0, out
     id_ = out[:8]
-    assert "[active, moderee]" in out
+    assert "[active, moderated]" in out
     code, out = await run(*ADD)
-    assert (code, "existe deja" in out) == (1, True)
-    assert "fiable" in (await run("source-set", id_, "trust"))[1]
-    assert "EN PAUSE" in (await run("source-set", id_, "pause"))[1]
+    assert (code, "already exists" in out) == (1, True)
+    assert "trusted" in (await run("source-set", id_, "trust"))[1]
+    assert "PAUSED" in (await run("source-set", id_, "pause"))[1]
     assert (await run("source-check", id_))[0] == 1
-    assert "[active, fiable]" in (await run("source-set", id_, "resume"))[1]
+    assert "[active, trusted]" in (await run("source-set", id_, "resume"))[1]
     assert (await run("source-check", id_))[0] == 0
     assert "1 source(s)" in (await run("sources"))[1]
 
@@ -57,7 +57,7 @@ async def test_source_lifecycle(run):
 @pytest.mark.parametrize("bad", [["--country", "XX"], ["--name", ""]])
 async def test_invalid_source_is_refused(run, bad):
     code, out = await run(*ADD, *bad)
-    assert (code, "Erreur" in out) == (1, True)
+    assert (code, "Error" in out) == (1, True)
     assert "0 source(s)" in (await run("sources"))[1]
 
 
@@ -72,7 +72,7 @@ async def test_event_without_date_cannot_be_published(run, session, event):
     event.starts_at = None
     await session.commit()
     code, out = await run("approve", str(event.id))
-    assert (code, "sans date" in out) == (1, True)
+    assert (code, "without a date" in out) == (1, True)
 
 
 async def test_reject(run, session, event):
@@ -84,7 +84,7 @@ async def test_reject(run, session, event):
 @pytest.mark.parametrize("bad", ["%%%%", "abc", "00000000"])
 async def test_wrong_id_changes_nothing(run, session, event, bad):
     if str(event.id).startswith(bad):
-        pytest.skip("identifiant tire au hasard")
+        pytest.skip("random id")
     assert (await run("approve", bad))[0] == 1
     await session.refresh(event)
     assert event.status == EventStatus.PENDING
@@ -95,7 +95,7 @@ async def test_ambiguous_id_is_refused(run, session):
     session.add_all(Event(id=uuid.UUID(i), title="X", starts_at=SOON) for i in ids)
     await session.commit()
     code, out = await run("approve", "aaaaaaaa")
-    assert (code, "Plusieurs" in out) == (1, True)
+    assert (code, "Several" in out) == (1, True)
     assert (await run("approve", ids[0]))[0] == 0
 
 
@@ -125,11 +125,11 @@ async def test_merge_duplicate(run, session, event):
 
 
 async def test_site_text_cannot_control_the_terminal(run, session, event):
-    event.title = "Hack\x1b[2J\u202e piege"
+    event.title = "Hack\x1b[2J\u202e trap"
     await session.commit()
     for command in (["events"], ["show", str(event.id)]):
         out = (await run(*command))[1]
-        assert "piege" in out
+        assert "trap" in out
         assert "\x1b" not in out and "\u202e" not in out
 
 
@@ -138,7 +138,7 @@ async def test_poster_file_checks(run, tmp_path):
     big = tmp_path / "grosse.png"
     big.write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 5 * 1024 * 1024)
     code, out = await run("poster", str(big))
-    assert (code, "5 Mo" in out) == (1, True)
+    assert (code, "5 MB" in out) == (1, True)
 
 
 async def test_edit_feature_and_errors(run, session, event):
@@ -149,9 +149,9 @@ async def test_edit_feature_and_errors(run, session, event):
     await session.refresh(event)
     assert (event.city, event.is_featured) == ("Oran", True)
     assert event.starts_at == datetime(2030, 3, 14, 8, tzinfo=UTC)
-    for field, value in (("id", "x"), ("starts_at", "demain"), ("title", ""), ("type", "fete")):
+    for field, value in (("id", "x"), ("starts_at", "tomorrow"), ("title", ""), ("type", "party")):
         assert (await run("edit", id_, field, value))[0] == 1, field
-    assert "0 signalement(s)" in (await run("reports"))[1]
+    assert "0 open report(s)" in (await run("reports"))[1]
 
 
 async def test_club_list_is_added_once_and_only_with_the_keys(run, rows, monkeypatch):
@@ -164,17 +164,17 @@ async def test_club_list_is_added_once_and_only_with_the_keys(run, rows, monkeyp
     assert not await rows(Source)
     for key in keys:
         monkeypatch.setattr(settings, key, "x")
-    assert "25 source(s) ajoutee(s), 0 deja" in (await run("sources-import", file))[1]
-    assert "0 source(s) ajoutee(s), 25 deja" in (await run("sources-import", file))[1]
+    assert "25 source(s) added, 0 already" in (await run("sources-import", file))[1]
+    assert "0 source(s) added, 25 already" in (await run("sources-import", file))[1]
     sources = await rows(Source)
     assert {(s.kind, s.country_code, s.is_trusted) for s in sources} == {("instagram", "DZ", False)}
 
 
 async def test_checked_events_are_published_once(run, rows):
-    file = str(Path(__file__).parents[3] / "sources" / "events-verifies.csv")
+    file = str(Path(__file__).parents[3] / "sources" / "verified-events.csv")
     code, out = await run("events-import", file)
     assert code == 0, out
     events = {e.title: e for e in await rows(Event)}
     assert {e.status for e in events.values()} == {EventStatus.PUBLISHED}
     assert events["VivaTech 2027"].starts_at == datetime(2027, 6, 16, tzinfo=UTC)
-    assert "0 event(s) publie(s)" in (await run("events-import", file))[1]
+    assert "0 event(s) published" in (await run("events-import", file))[1]

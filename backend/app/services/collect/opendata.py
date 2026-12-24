@@ -1,8 +1,8 @@
-"""Bases d'events mondiales publiees sous licence libre (MIT).
+"""Worldwide event databases published under a free license (MIT).
 
-- developers.events : https://github.com/scraly/developers-conferences-agenda
-- confs.tech : https://github.com/tech-conferences/conference-data
-- Hack Club : https://github.com/hackclub/hackathons-backend
+- developers.events: https://github.com/scraly/developers-conferences-agenda
+- confs.tech: https://github.com/tech-conferences/conference-data
+- Hack Club: https://github.com/hackclub/hackathons-backend
 """
 
 import json
@@ -28,7 +28,7 @@ def _event(name: Any, url: Any, words: str = "", **fields: Any) -> ExtractedEven
         return None
     kind = guess_type(title, None)
     return ExtractedEvent(
-        # Plusieurs editions partagent la meme adresse : le nom les distingue.
+        # Several editions share the same address: the name tells them apart.
         key=f"{url}#{title.lower()}",
         page_url=url,
         registration_url=url,
@@ -47,7 +47,7 @@ def _format(online: bool, onsite: bool) -> EventFormat | None:
 async def _json(url: str, fetcher: Fetcher) -> Any:
     page = await fetcher.get(url)
     if page.gone:
-        raise FetchError(f"Fichier introuvable : {url}")
+        raise FetchError(f"File not found: {url}")
     return json.loads(page.text)
 
 
@@ -86,7 +86,7 @@ async def _confs_tech(url: str, fetcher: Fetcher) -> list[ExtractedEvent | None]
     for folder in (year, year + 1):
         listing = await fetcher.get(f"{CONFS_FOLDER}/{folder}")
         if listing.gone:
-            continue  # l'annee suivante n'est pas encore ouverte
+            continue  # the following year is not open yet
         for file in json.loads(listing.text):
             link = str(file.get("download_url") or "")
             if not (link.startswith(CONFS_FILES) and link.endswith(".json")):
@@ -124,7 +124,7 @@ async def _hack_club(url: str, fetcher: Fetcher) -> list[ExtractedEvent | None]:
             country_code=parse_country(item.get("countryCode") or item.get("country")),
             city=clean_text(item.get("city")),
             image_url=item.get("banner") or item.get("logo"),
-            # Le site ne liste que des hackathons de lyceens.
+            # The site only lists high school hackathons.
             eligibility="High school students",
             open_to_all=False,
         )
@@ -141,7 +141,7 @@ READERS: dict[str, Callable[[str, Fetcher], Awaitable[list[ExtractedEvent | None
 
 def check_url(url: str) -> None:
     if urlsplit(url).hostname not in READERS:
-        raise BadRequest(f"Bases ouvertes connues : {', '.join(READERS)}")
+        raise BadRequest(f"Known open databases: {', '.join(READERS)}")
 
 
 async def fetch_events(source_url: str, fetcher: Fetcher) -> list[ExtractedEvent]:
@@ -150,8 +150,8 @@ async def fetch_events(source_url: str, fetcher: Fetcher) -> list[ExtractedEvent
     try:
         found = await reader(source_url, fetcher)
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
-        raise FetchError(f"Donnees inattendues sur {source_url}") from exc
-    # Une conference classee dans deux themes n'est qu'un seul event.
+        raise FetchError(f"Unexpected data on {source_url}") from exc
+    # A conference listed under two topics is still a single event.
     events: dict[str, ExtractedEvent] = {}
     for event in filter(None, found):
         first = events.setdefault(event.key, event)

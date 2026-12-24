@@ -1,4 +1,4 @@
-"""Compteur d'essais en base, donc partage entre tous les processus de l'API."""
+"""Attempt counter in the database, so shared by all API processes."""
 
 import hashlib
 from datetime import UTC, datetime, timedelta
@@ -14,8 +14,8 @@ WINDOW = timedelta(minutes=15)
 
 
 async def hit(session: AsyncSession, action: str, who: str, limit: int) -> None:
-    """Compte un essai et refuse au-dela de `limit` par quart d'heure."""
-    # Empreinte : on ne garde ni adresse IP ni email en clair.
+    """Count one attempt and refuse beyond `limit` per quarter of an hour."""
+    # Hash: we keep neither IP address nor email in clear text.
     key = f"{action}:{hashlib.sha256(who.encode()).hexdigest()}"
     now = datetime.now(UTC)
     expired = RateLimit.window_start < now - WINDOW
@@ -31,7 +31,7 @@ async def hit(session: AsyncSession, action: str, who: str, limit: int) -> None:
         )
         .returning(RateLimit.count)
     )
-    await session.commit()  # l'essai compte meme si la suite echoue
+    await session.commit()  # the attempt counts even if what follows fails
     if count is not None and count > limit:
         raise TooManyRequests()
 

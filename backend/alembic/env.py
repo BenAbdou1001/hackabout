@@ -6,7 +6,7 @@ from alembic import context
 from app.config import settings
 from app.models import Base
 
-# Les tests passent leur propre base via cet attribut.
+# Tests pass their own database through this attribute.
 url = context.config.attributes.get("database_url") or settings.DATABASE_URL
 
 

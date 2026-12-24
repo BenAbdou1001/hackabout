@@ -1,4 +1,4 @@
-"""pays et tags par defaut"""
+"""default countries and tags"""
 
 import sqlalchemy as sa
 

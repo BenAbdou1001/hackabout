@@ -16,5 +16,5 @@ async def list_events(session: SessionDep, filters: Annotated[EventFilters, Quer
 
 @router.get("/{ref}")
 async def get_event(session: SessionDep, ref: str) -> EventOut:
-    """`ref` : identifiant ou adresse lisible (slug)."""
+    """`ref`: id or readable address (slug)."""
     return await service.get_event(session, ref)

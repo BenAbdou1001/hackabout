@@ -1,4 +1,4 @@
-"""La vraie requete du SDK, contre un faux serveur local : verifie le schema et la lecture."""
+"""The SDK's real request, against a fake local server: checks the schema and the reading."""
 
 import json
 import threading
@@ -48,13 +48,13 @@ def server(monkeypatch):
     httpd = HTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     client = genai.Client(
-        api_key="cle",
+        api_key="key",
         http_options=types.HttpOptions(
             base_url=f"http://127.0.0.1:{httpd.server_port}",
             retry_options=types.HttpRetryOptions(attempts=1),
         ),
     )
-    monkeypatch.setattr(settings, "GEMINI_API_KEY", "cle")
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "key")
     monkeypatch.setattr(poster, "_client", lambda: client)
     yield state
     httpd.shutdown()
@@ -78,7 +78,9 @@ async def test_request_and_answer(server):
     assert "hackathon" in schema["properties"]["type"]["enum"]
 
 
-@pytest.mark.parametrize(("code", "message"), [(429, "Quota"), (403, "Cle"), (400, "refuse")])
+@pytest.mark.parametrize(
+    ("code", "message"), [(429, "quota"), (403, "key"), (400, "refused the request")]
+)
 async def test_errors_are_explained(server, code, message):
     server["code"] = code
     with pytest.raises(ServiceUnavailable, match=message):

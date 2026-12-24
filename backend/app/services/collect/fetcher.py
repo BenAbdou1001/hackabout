@@ -1,4 +1,4 @@
-"""Telechargement poli : robots.txt, delai entre requetes, adresses internes refusees."""
+"""Polite downloads: robots.txt, delay between requests, internal addresses refused."""
 
 import asyncio
 import ipaddress
@@ -18,22 +18,22 @@ MAX_REDIRECTS = 5
 
 
 class FetchError(Exception):
-    """La page n'a pas pu etre lue."""
+    """The page could not be read."""
 
 
 class NotAllowed(FetchError):
-    """Le site ou nos regles interdisent cette page."""
+    """The site or our own rules forbid this page."""
 
 
 class NotReady(FetchError):
-    """Cle absente, jeton expire ou quota atteint : la source, elle, n'a rien fait de mal."""
+    """Missing key, expired token or quota reached: the source itself did nothing wrong."""
 
 
 class ApiError(FetchError):
-    """Une API a refuse la demande."""
+    """An API refused the request."""
 
     def __init__(self, status: int, host: str, body: str):
-        super().__init__(f"HTTP {status} sur {host}")
+        super().__init__(f"HTTP {status} on {host}")
         self.status, self.body = status, body
 
 
@@ -60,7 +60,7 @@ async def resolve(host: str, port: int) -> list[str]:
 
 
 class Fetcher:
-    """A garder pour la duree d'une visite : les delais et robots.txt sont memorises par site."""
+    """Keep it for a whole visit: delays and robots.txt are remembered per site."""
 
     def __init__(
         self,
@@ -99,22 +99,22 @@ class Fetcher:
             )
             if page.not_modified or page.gone or response.is_success:
                 return page
-            raise FetchError(f"HTTP {response.status_code} sur {url}")
-        raise FetchError(f"Trop de redirections sur {url}")
+            raise FetchError(f"HTTP {response.status_code} on {url}")
+        raise FetchError(f"Too many redirects on {url}")
 
     async def get_api(self, url: str, headers: dict[str, str]) -> str:
-        """API officielle ouverte avec une cle : robots.txt vise les robots, pas ces appels.
-        Aucune redirection suivie, pour ne pas envoyer la cle ailleurs."""
+        """Official API opened with a key: robots.txt is meant for robots, not for these calls.
+        No redirect is followed, so that the key is never sent elsewhere."""
         response, body = await self._request(url, headers)
         if not response.is_success:
             raise ApiError(response.status_code, urlsplit(url).netloc, body)
         return body
 
     async def get_file(self, url: str) -> bytes:
-        """Fichier dont l'adresse vient d'une API officielle."""
+        """File whose address comes from an official API."""
         response, body = await self._download(url, {})
         if not response.is_success:
-            raise FetchError(f"HTTP {response.status_code} sur {urlsplit(url).netloc}")
+            raise FetchError(f"HTTP {response.status_code} on {urlsplit(url).netloc}")
         return body
 
     async def _check_allowed(self, url: str) -> None:
@@ -123,7 +123,7 @@ class Fetcher:
         if origin not in self._robots:
             self._robots[origin] = await self._load_robots(origin)
         if not self._robots[origin].can_fetch(settings.CRAWLER_USER_AGENT, url):
-            raise NotAllowed(f"robots.txt interdit {url}")
+            raise NotAllowed(f"robots.txt forbids {url}")
 
     async def _load_robots(self, origin: str) -> RobotFileParser:
         robots = RobotFileParser()
@@ -135,10 +135,10 @@ class Fetcher:
                 url = urljoin(url, location)
                 continue
             if response.status_code >= 500 or response.status_code == 429:
-                raise FetchError(f"robots.txt indisponible sur {origin}")
+                raise FetchError(f"robots.txt unavailable on {origin}")
             robots.parse(body.splitlines() if response.is_success else [])
             return robots
-        raise FetchError(f"Trop de redirections pour robots.txt sur {origin}")
+        raise FetchError(f"Too many redirects for robots.txt on {origin}")
 
     async def _request(self, url: str, headers: dict[str, str]) -> tuple[httpx.Response, str]:
         response, body = await self._download(url, headers)
@@ -162,23 +162,23 @@ class Fetcher:
                 async for chunk in response.aiter_bytes():
                     body += chunk
                     if len(body) > MAX_BYTES:
-                        raise FetchError(f"Page trop lourde : {url}")
+                        raise FetchError(f"Page too large: {url}")
         except httpx.HTTPError as exc:
-            raise FetchError(f"{type(exc).__name__} sur {url}") from exc
+            raise FetchError(f"{type(exc).__name__} on {url}") from exc
         return response, bytes(body)
 
     async def _check_public(self, url: str) -> None:
-        """Refuse les adresses internes : une URL soumise ne doit pas ouvrir notre reseau."""
+        """Refuse internal addresses: a submitted URL must not open up our network."""
         parts = urlsplit(url)
         if parts.scheme not in ("http", "https") or not parts.hostname:
-            raise NotAllowed(f"Adresse refusee : {url}")
+            raise NotAllowed(f"Address refused: {url}")
         try:
             port = parts.port or (443 if parts.scheme == "https" else 80)
             addresses = await self._resolver(parts.hostname, port)
         except (OSError, ValueError) as exc:
-            raise FetchError(f"Site introuvable : {parts.hostname}") from exc
+            raise FetchError(f"Site not found: {parts.hostname}") from exc
         if not addresses or not all(ipaddress.ip_address(a).is_global for a in addresses):
-            raise NotAllowed(f"Adresse interne refusee : {parts.hostname}")
+            raise NotAllowed(f"Internal address refused: {parts.hostname}")
 
     async def _wait_turn(self, url: str) -> None:
         parts = urlsplit(url)

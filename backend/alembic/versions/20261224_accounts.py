@@ -1,4 +1,4 @@
-"""comptes"""
+"""accounts"""
 
 import sqlalchemy as sa
 

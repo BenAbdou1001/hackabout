@@ -37,10 +37,10 @@ async def callback(
     code: str = "",
     google_flow: Annotated[str | None, Cookie()] = None,
 ) -> RedirectResponse:
-    """L'utilisateur arrive ici depuis Google : une erreur doit le ramener sur le site."""
+    """The user lands here from Google: an error must bring them back to the site."""
     site = settings.FRONTEND_URL.rstrip("/")
     try:
-        # Sans code, l'utilisateur a annule chez Google.
+        # No code means the user cancelled on Google's side.
         tokens, path = (
             await service.finish(session, google_flow, state, code) if code else (None, "")
         )

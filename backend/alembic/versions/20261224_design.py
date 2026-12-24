@@ -1,4 +1,4 @@
-"""pays en anglais et sous-regions, adresses lisibles, nombre de places"""
+"""countries in English and subregions, readable addresses, number of places"""
 
 import re
 import unicodedata

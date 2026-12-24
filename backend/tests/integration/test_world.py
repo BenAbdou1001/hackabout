@@ -1,4 +1,4 @@
-"""Bases ouvertes, plan de site, sites officiels et completion des fiches."""
+"""Open databases, sitemaps, official sites and completion of records."""
 
 import json
 from datetime import UTC, datetime, timedelta
@@ -92,15 +92,15 @@ async def test_confs_tech_merges_topics_and_known_events(world, visit, rows):
     pages = {
         f"{opendata.CONFS_FOLDER}/{datetime.now(UTC).year}": files,
         f"{raw}data.json": [item],
-        f"{raw}security.json": [item, item | {"name": "Autre", "url": "https://autre.test"}],
+        f"{raw}security.json": [item, item | {"name": "Other", "url": "https://other.test"}],
     }
     calls: list[str] = []
     await visit(
         await world("https://github.com/tech-conferences/conference-data", "opendata"),
         server(pages, calls),
     )
-    # Meme site, meme jour : la conference deja connue n'est pas creee deux fois.
-    assert {e.title for e in await rows(Event)} == {"Alpha 2027", "Autre"}
+    # Same site, same day: the conference already known is not created twice.
+    assert {e.title for e in await rows(Event)} == {"Alpha 2027", "Other"}
     assert not [c for c in calls if "evil" in c]
 
 
@@ -138,7 +138,7 @@ async def test_sitemap_reads_each_version_once(world, visit, rows, monkeypatch):
     await visit(source, server(pages))
     assert len(await rows(Event)) == 2
     [saved] = await rows(Source)
-    assert saved.next_check_at < datetime.now(UTC) + timedelta(hours=2)  # la suite arrive vite
+    assert saved.next_check_at < datetime.now(UTC) + timedelta(hours=2)  # the next visit comes soon
 
     await visit(source, server(pages))
     assert len(await rows(Event)) == 3
@@ -150,9 +150,9 @@ async def test_sitemap_reads_each_version_once(world, visit, rows, monkeypatch):
     assert {e.status for e in await rows(Event)} == {EventStatus.PUBLISHED}
 
     pages[month(1)] = urls((links[0], "2026-02-02"), *listing[1:])
-    pages[links[0]] = gdg_page("DevFest deplace", start=when(50))
+    pages[links[0]] = gdg_page("DevFest moved", start=when(50))
     await visit(source, server(pages))
-    assert "DevFest deplace" in {e.title for e in await rows(Event)}
+    assert "DevFest moved" in {e.title for e in await rows(Event)}
 
 
 @pytest.mark.parametrize(
@@ -168,7 +168,7 @@ def reading(**fields) -> PosterReading:
     base = dict.fromkeys(PosterReading.model_fields) | {
         "is_tech_event": True, "title": "Big Conf 2027", "type": "conference", "country": "PT",
         "city": "Lisbonne", "starts_at": DAY.date().isoformat(), "tags": [], "doubts": [],
-        "price": 99.0, "currency": "EUR", "eligibility": "18 ans minimum", "open_to_all": True,
+        "price": 99.0, "currency": "EUR", "eligibility": "18 or older", "open_to_all": True,
     }  # fmt: skip
     return PosterReading(**(base | fields))
 
@@ -190,7 +190,7 @@ def model(monkeypatch):
 PAGES = {
     SITE: '<title>Big Conf</title><meta property="og:image" content="/a.png">'
     '<a href="/about">x</a><a href="/tickets">Billets</a><p>Bienvenue</p>',
-    f"{SITE}tickets": "<p>Billet standard : 99 EUR</p>",
+    f"{SITE}tickets": "<p>Standard ticket: 99 EUR</p>",
 }
 
 
@@ -199,19 +199,20 @@ async def test_official_site_with_its_ticket_page(world, visit, rows, model):
     await visit(source, server(PAGES))
     [event] = await rows(Event)
     assert (event.title, event.country_code, event.price) == ("Big Conf 2027", "PT", 99)
-    assert (event.eligibility, event.open_to_all) == ("18 ans minimum", True)
+    assert (event.eligibility, event.open_to_all) == ("18 or older", True)
     assert event.status == EventStatus.PUBLISHED
     assert event.image_url == f"{SITE}a.png"
     assert "price" in event.ai_fields
     assert "99 EUR" in model.texts[0]
 
     await visit(source, server(PAGES))
-    assert len(model.texts) == 1  # page identique : pas relue
+    assert len(model.texts) == 1  # identical page: not read again
 
-    # L'edition suivante est une autre fiche.
+    # The next edition is a separate record.
+
     later = (DAY + timedelta(days=364)).date().isoformat()
     model.answer = reading(starts_at=later, title="Big Conf 2028")
-    await visit(source, server(PAGES | {SITE: "<p>Rendez-vous l'an prochain</p>"}))
+    await visit(source, server(PAGES | {SITE: "<p>See you next year</p>"}))
     assert len(await rows(Event)) == 2
 
 
@@ -254,11 +255,11 @@ def complete(session_factory):
 
 
 async def test_details_fill_only_what_is_missing(published, complete, rows, model):
-    event = await published(eligibility="Sur invitation")
+    event = await published(eligibility="By invitation")
     assert "price" in await complete(event)
     [saved] = await rows(Event)
     assert (saved.price, saved.currency, saved.is_free) == (99, "EUR", False)
-    assert (saved.eligibility, saved.title) == ("Sur invitation", "Big Conf")
+    assert (saved.eligibility, saved.title) == ("By invitation", "Big Conf")
     assert "price" in saved.ai_fields
     assert "eligibility" not in saved.ai_fields
 
@@ -344,7 +345,7 @@ async def test_readable_address(api, published):
     assert event.slug.startswith("devfest-alger-2027-l-ete-")
     by_slug = (await api.get(f"/events/{event.slug}")).json()
     assert by_slug == (await api.get(f"/events/{event.id}")).json()
-    assert (await api.get("/events/inconnu")).status_code == 404
+    assert (await api.get("/events/unknown")).status_code == 404
     other = await published(title="مؤتمر")
     assert other.slug.startswith("event-")
     hidden = await published(title="Cache", status=EventStatus.PENDING)

@@ -24,7 +24,7 @@ def item(id_: int, title: str, **fields) -> dict:
 
 @pytest.fixture
 def api_server(monkeypatch):
-    monkeypatch.setattr(settings, "DZEVENT_API_KEY", "cle-test")
+    monkeypatch.setattr(settings, "DZEVENT_API_KEY", "test-key")
     calls = []
     pages = [
         [item(1, "Hackathon IA &amp; Data"), item(2, "Reporte", scheduleStatus="postponed")],
@@ -50,7 +50,7 @@ async def test_events_are_read_from_all_pages(api_server, visit, make_source, ro
     assert (event.type, event.city, event.country_code) == ("hackathon", "Oran", "DZ")
     assert event.status == EventStatus.PENDING
     assert event.registration_url == "https://www.dzevent.com/events/1"
-    assert all(c.headers["authorization"] == "Bearer cle-test" for c in api_server.calls)
+    assert all(c.headers["authorization"] == "Bearer test-key" for c in api_server.calls)
     assert api_server.calls[0].url.params["category"] == "technologie"
 
 

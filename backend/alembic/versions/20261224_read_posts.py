@@ -1,4 +1,4 @@
-"""publications lues"""
+"""posts already read"""
 
 import sqlalchemy as sa
 

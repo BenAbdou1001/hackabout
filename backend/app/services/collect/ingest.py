@@ -1,4 +1,4 @@
-"""Fait passer les evenements lus dans la base : nouveaux, doublons, changements, disparitions."""
+"""Store the events that were read: new ones, duplicates, changes, disappearances."""
 
 import re
 import unicodedata
@@ -24,7 +24,7 @@ from app.models import (
 )
 from app.services.notifications import notify_followers
 
-# Une erreur sur ces champs fait rater l'evenement : moderation si la source n'est pas fiable.
+# A mistake in these fields makes people miss the event: moderated if source is not trusted.
 SENSITIVE = {
     "starts_at", "ends_at", "registration_deadline", "format", "country_code", "city", "venue",
     "is_free", "price", "currency", "status",
@@ -41,7 +41,7 @@ def normalize_title(title: str) -> str:
 
 
 def _same_start(a: str, b: str) -> bool:
-    """Meme titre, ou l'un est l'autre suivi d'un sous-titre."""
+    """Same title, or one is the other followed by a subtitle."""
     short, long = sorted((a.split(), b.split()), key=len)
     return a == b or (len(short) >= 3 and long[: len(short)] == short)
 
@@ -54,7 +54,7 @@ def _same_page(a: str | None, b: str | None) -> bool:
 
 
 def _core(title: str) -> str:
-    """ "Mobile Makers 2027", "Mobile Makers" et "MobileMakers" designent le meme event."""
+    """ "Mobile Makers 2027", "Mobile Makers" and "MobileMakers" are the same event."""
     return re.sub(r"20\d\d|\W", "", title)
 
 
@@ -67,14 +67,14 @@ def _columns(data: ExtractedEvent) -> dict[str, Any]:
 
 
 async def lock(session: AsyncSession) -> None:
-    """Une seule ecriture a la fois, sinon deux sources creeraient le meme evenement en double."""
+    """One write at a time, otherwise two sources would create the same event twice."""
     await session.execute(text("SELECT pg_advisory_xact_lock(:id)"), {"id": INGEST_LOCK})
 
 
 async def find_duplicate(
     session: AsyncSession, data: ExtractedEvent
 ) -> tuple[Event | None, Event | None]:
-    """(doublon certain, doublon possible) parmi les evenements du meme jour."""
+    """(certain duplicate, possible duplicate) among the events of the same day."""
     if data.starts_at is None:
         return None, None
     nearby = await session.scalars(
@@ -90,12 +90,12 @@ async def find_duplicate(
         other = normalize_title(event.title)
         cities = [normalize_title(c) for c in (data.city, event.city) if c]
         same_city = len(cities) == 2 and cities[0] == cities[1]
-        # "Alger" et "Algiers" se ressemblent, "Lagos" et "Abuja" non.
+        # "Alger" and "Algiers" look alike, "Lagos" and "Abuja" do not.
         far = len(cities) == 2 and SequenceMatcher(None, *cities).ratio() < 0.6
         both_online = data.format == event.format == EventFormat.ONLINE
         if _core(title) == _core(other) != "" and (same_city or both_online):
             return event, None
-        # Meme site officiel, meme jour et un mot du titre en commun.
+        # Same official site, same day and one title word in common.
         words = set(_without_year(title).split()) & set(_without_year(other).split())
         if words and _same_page(data.registration_url, event.registration_url):
             return event, None
@@ -124,12 +124,12 @@ async def create_event(
 async def _fill_from_source(session: AsyncSession, source: Source, data: ExtractedEvent) -> None:
     if data.country_code and await session.get(Country, data.country_code) is None:
         data.country_code = None
-    # Les pages GDG indiquent les Etats-Unis quand le club n'a pas rempli son pays.
+    # GDG pages say United States when the club did not fill in its country.
     if data.country_code == "US" and source.country_code:
         data.country_code = source.country_code
     if data.country_code is None and data.format != EventFormat.ONLINE:
         data.country_code = source.country_code
-    # Le nom que l'admin a donne au club est plus precis que celui de la plateforme.
+    # The name the admin gave the club is more precise than the platform's.
     data.organizer_name = source.organizer_name or data.organizer_name
 
 
@@ -160,10 +160,10 @@ async def _update(
     values = _columns(data)
     changed = False
     applied: set[str] = set()
-    # Une fiche pas encore visible se met a jour sans risque.
+    # A record that is not visible yet can be updated safely.
     free_edit = source.is_trusted or event.status == EventStatus.PENDING
     for field, value in values.items():
-        # Un champ qui disparait n'est pas une information : on garde l'ancien.
+        # A field that disappears is not information: keep the old value.
         if after[field] == before.get(field) or value is None:
             continue
         changed = True
@@ -175,7 +175,7 @@ async def _update(
 
     if data.cancelled != before.get("cancelled", False) and event.status != EventStatus.REJECTED:
         changed = True
-        # Une annulation annoncee puis retiree republie la fiche.
+        # A cancellation announced then withdrawn publishes the record again.
         new = EventStatus.CANCELLED if data.cancelled else EventStatus.PUBLISHED
         apply = source.is_trusted and event.status != EventStatus.PENDING
         await _record(session, source, event, "status", event.status, new, apply)
@@ -186,7 +186,7 @@ async def _update(
     if applied:
         await notify_followers(session, event, applied)
 
-    # On garde les anciennes valeurs des champs disparus, pour comparer juste la prochaine fois.
+    # Keep the old values of missing fields, to compare correctly next time.
     kept = {k: before[k] for k in after if after[k] is None and before.get(k) is not None}
     link.payload = after | kept
     return changed
@@ -198,7 +198,7 @@ async def ingest(
     found: list[ExtractedEvent],
     unchanged_keys: set[str],
 ) -> bool:
-    """Enregistre une visite complete. Renvoie True si quelque chose a change."""
+    """Store a complete visit. Return True if anything changed."""
     await lock(session)
     links = {
         link.key: link
@@ -214,12 +214,12 @@ async def ingest(
 
         end = data.ends_at or data.starts_at
         if end and end < datetime.now(UTC) - timedelta(days=1):
-            continue  # deja fini quand on le decouvre : rien a annoncer
+            continue  # already over when discovered: nothing to announce
 
         changed = True
         event, possible = await find_duplicate(session, data)
         if event is None:
-            # Une affiche lue par un modele passe toujours devant un humain.
+            # A poster read by a model always goes through a human.
             publish = (
                 source.is_trusted
                 and source.kind != SourceKind.INSTAGRAM
@@ -261,7 +261,7 @@ async def _track_missing(
             continue
         end = event.ends_at or event.starts_at
         if end is None or end < now - timedelta(days=1):
-            continue  # un evenement passe quitte normalement la liste
+            continue  # a past event normally leaves the list
         link.missing_count += 1
         if link.missing_count < MISSING_BEFORE_DOUBT or event.status != EventStatus.PUBLISHED:
             continue

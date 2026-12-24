@@ -1,4 +1,4 @@
-"""Import manuel : une affiche ou un lien devient une fiche en moderation."""
+"""Manual import: a poster or a link becomes a record in moderation."""
 
 import uuid
 
@@ -21,12 +21,12 @@ MAX_IMAGE = 5 * 1024 * 1024
 
 async def _tag_slugs(session: AsyncSession) -> list[str]:
     slugs = list(await session.scalars(select(Tag.slug).order_by(Tag.slug)))
-    await session.rollback()  # rien d'ouvert en base pendant les appels externes
+    await session.rollback()  # nothing open in the database during external calls
     return slugs
 
 
 async def _save(session: AsyncSession, data: ExtractedEvent, source_url: str | None) -> Event:
-    """Toujours en moderation, meme pour un doublon certain : un humain compare et fusionne."""
+    """Always moderated, even for a certain duplicate: a human compares and merges."""
     await lock(session)
     if data.country_code and await session.get(Country, data.country_code) is None:
         data.country_code = None
@@ -39,7 +39,7 @@ async def _save(session: AsyncSession, data: ExtractedEvent, source_url: str | N
 
 
 async def import_events(session: AsyncSession, items: list[ExtractedEvent]) -> tuple[int, int]:
-    """(ajoutes, deja connus). Liste verifiee par un humain, donc publiee directement."""
+    """(added, already known). List checked by a human, so published directly."""
     added = 0
     await lock(session)
     for data in items:
@@ -65,21 +65,21 @@ async def _fetch(url: str) -> tuple[str, str]:
         async with httpx.AsyncClient() as client:
             page = await Fetcher(client).get(url)
     except NotAllowed as exc:
-        raise BadRequest("Ce site n'autorise pas la lecture : envoie plutot l'affiche") from exc
+        raise BadRequest("This site does not allow reading: send the poster instead") from exc
     except FetchError as exc:
-        raise BadRequest("Page illisible : envoie plutot l'affiche") from exc
+        raise BadRequest("Unreadable page: send the poster instead") from exc
     if page.gone:
-        raise BadRequest("Page introuvable")
+        raise BadRequest("Page not found")
     return page.url, page.text
 
 
 async def import_link(session: AsyncSession, url: str) -> tuple[Event, list[str]]:
     slugs = await _tag_slugs(session)
     final_url, html = await _fetch(url)
-    # Les donnees structurees d'abord : gratuites et plus sures.
+    # Structured data first: free and more reliable.
     found = events_from_html(html, final_url, TIMEZONE)
     if len(found) > 1:
-        raise BadRequest("Cette page liste plusieurs evenements : ajoute-la comme source")
+        raise BadRequest("This page lists several events: add it as a source")
     if found:
         return await _save(session, found[0], final_url), []
     reading = await poster.read_text(visible_text(html), slugs)

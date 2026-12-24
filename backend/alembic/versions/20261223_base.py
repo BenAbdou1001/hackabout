@@ -1,4 +1,4 @@
-"""socle"""
+"""base tables"""
 
 import sqlalchemy as sa
 

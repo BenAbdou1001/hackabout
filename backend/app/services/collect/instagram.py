@@ -1,6 +1,6 @@
-"""Publications d'un club sur Instagram, par l'API officielle de Meta (Business Discovery).
+"""Posts of a club on Instagram, through Meta's official API (Business Discovery).
 
-Le compte lu doit etre professionnel. Chaque publication n'est lue qu'une fois par le modele.
+The account must be a professional one. The model reads each post only once.
 https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/business_discovery
 """
 
@@ -23,11 +23,11 @@ from app.services.collect.fetcher import ApiError, Fetcher, FetchError, NotReady
 API_URL = "https://graph.facebook.com/v27.0"
 FIELDS = "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp"
 POSTS_PER_VISIT = 12
-# Chaque lecture consomme le quota Gemini : le reste attend la visite suivante.
+# Each reading uses the Gemini quota: the rest waits for the next visit.
 READS_PER_VISIT = 5
 MAX_AGE = timedelta(days=45)
 IMAGE_HOSTS = (".cdninstagram.com", ".fbcdn.net")
-TOKEN_ERRORS = {4, 10, 17, 32, 102, 190, 200, 613}  # jeton, droits ou limite d'appels
+TOKEN_ERRORS = {4, 10, 17, 32, 102, 190, 200, 613}  # token, permissions or call limit
 
 
 @dataclass
@@ -42,34 +42,34 @@ def username(url: str) -> str:
     if parts.hostname not in ("instagram.com", "www.instagram.com") or not re.fullmatch(
         r"[A-Za-z0-9._]{1,30}", name
     ):
-        raise BadRequest("Adresse attendue : https://www.instagram.com/nom_du_compte/")
+        raise BadRequest("Expected an address like https://www.instagram.com/account_name/")
     return name
 
 
 async def _posts(name: str, fetcher: Fetcher) -> list[dict[str, Any]]:
     if not (settings.INSTAGRAM_USER_ID and settings.INSTAGRAM_ACCESS_TOKEN):
-        raise NotReady("INSTAGRAM_USER_ID ou INSTAGRAM_ACCESS_TOKEN manque dans .env")
+        raise NotReady("INSTAGRAM_USER_ID or INSTAGRAM_ACCESS_TOKEN is missing in .env")
     media = f"media.limit({POSTS_PER_VISIT}){{{FIELDS}}}"
     query = urlencode({"fields": f"business_discovery.username({name}){{{media}}}"})
     headers = {"Authorization": f"Bearer {settings.INSTAGRAM_ACCESS_TOKEN}"}
     try:
         body = await fetcher.get_api(f"{API_URL}/{settings.INSTAGRAM_USER_ID}?{query}", headers)
     except ApiError as exc:
-        # Le message de Meta peut contenir le jeton : on ne garde que le code.
+        # Meta's message may contain the token: only keep the code.
         try:
             code = json.loads(exc.body)["error"]["code"]
         except (ValueError, KeyError, TypeError):
-            raise FetchError(f"Instagram : HTTP {exc.status}") from exc
+            raise FetchError(f"Instagram: HTTP {exc.status}") from exc
         if code in TOKEN_ERRORS:
-            raise NotReady(f"Instagram : jeton, droits ou limite d'appels (code {code})") from exc
+            raise NotReady(f"Instagram: token, permissions or call limit (code {code})") from exc
         raise FetchError(
-            f"@{name} illisible : compte personnel ou renomme ? (code {code})"
+            f"@{name} cannot be read: personal or renamed account? (code {code})"
         ) from exc
     try:
-        # Un compte sans publication n'a pas de champ media.
+        # An account without posts has no media field.
         return json.loads(body)["business_discovery"].get("media", {}).get("data", [])
     except (ValueError, KeyError, AttributeError) as exc:
-        raise FetchError("Reponse inattendue d'Instagram") from exc
+        raise FetchError("Unexpected response from Instagram") from exc
 
 
 async def _image(post: dict[str, Any], fetcher: Fetcher) -> bytes | None:
@@ -80,7 +80,7 @@ async def _image(post: dict[str, Any], fetcher: Fetcher) -> bytes | None:
     try:
         data = await fetcher.get_file(url)
     except FetchError as exc:
-        logger.warning("Affiche non telechargee : %s", type(exc).__name__)
+        logger.warning("Poster not downloaded: %s", type(exc).__name__)
         return None
     return data if poster.image_type(data) else None
 
@@ -106,10 +106,10 @@ async def read_posts(
                 result.read_keys.add(key)
                 continue
         except ServiceUnavailable as exc:
-            # Quota ou panne : on garde ce qui est lu, le reste attendra.
+            # Quota or outage: keep what was read, the rest will wait.
             if not result.read_keys:
                 raise NotReady(exc.message) from exc
-            logger.warning("%s : lecture arretee, %s", source.name, exc.message)
+            logger.warning("%s: reading stopped, %s", source.name, exc.message)
             break
         result.read_keys.add(key)
         try:
@@ -117,6 +117,6 @@ async def read_posts(
                 reading, key, post.get("permalink") or source.url, source.timezone
             )
         except BadRequest:
-            continue  # recap, recrutement, fete... pas un event a annoncer
+            continue  # recap, recruitment, party... not an event to announce
         result.events.append(event)
     return result

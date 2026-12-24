@@ -9,12 +9,12 @@ from app.config import settings
 from app.models import User
 from app.services import google
 
-ACCOUNT = {"email": "amina@example.com", "password": "motdepasse1", "full_name": "Amina"}
+ACCOUNT = {"email": "amina@example.com", "password": "password123", "full_name": "Amina"}
 
 
 @pytest.fixture
 def sign_in(api, monkeypatch):
-    """Deroule la connexion avec un faux Google qui renvoie `claims`."""
+    """Go through sign-in with a fake Google that returns `claims`."""
     monkeypatch.setattr(settings, "GOOGLE_CLIENT_ID", "client")
     monkeypatch.setattr(settings, "GOOGLE_CLIENT_SECRET", "secret")
 
@@ -56,7 +56,7 @@ async def test_new_account(api, sign_in):
 
 async def test_second_sign_in_uses_the_same_account(sign_in, session):
     await sign_in()
-    await sign_in(email="nouvelle@example.com")
+    await sign_in(email="new@example.com")
     assert len(list(await session.scalars(select(User)))) == 1
 
 
@@ -76,9 +76,9 @@ async def test_google_owner_takes_back_an_unverified_account(api, sign_in):
 @pytest.mark.parametrize(
     "bad",
     [
-        {"state": "autre"},
-        {"nonce": "autre"},
-        {"aud": "autre-client"},
+        {"state": "other"},
+        {"nonce": "other"},
+        {"aud": "other-client"},
         {"iss": "https://evil.test"},
         {"exp": 1},
         {"email_verified": False},

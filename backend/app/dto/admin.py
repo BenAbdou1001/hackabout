@@ -8,7 +8,7 @@ from app.models.source import SourceKind
 
 def _known_timezone(value: str) -> str:
     if value not in available_timezones():
-        raise ValueError("Fuseau horaire inconnu")
+        raise ValueError("Unknown time zone")
     return value
 
 

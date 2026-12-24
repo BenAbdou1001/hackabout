@@ -1,4 +1,4 @@
-"""tous les pays du monde, qui peut participer, details completes automatiquement"""
+"""every country in the world, who can attend, details completed automatically"""
 
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql

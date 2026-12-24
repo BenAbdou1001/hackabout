@@ -1,4 +1,4 @@
-"""Visite d'une source : telecharger, extraire, enregistrer, planifier la suite."""
+"""Visit a source: download, extract, store, schedule the next one."""
 
 import uuid
 from dataclasses import dataclass, field
@@ -23,7 +23,7 @@ FAILURES_BEFORE_PAUSE = 5
 
 
 class SourceBroken(Exception):
-    """La source repond, mais son contenu fait penser a une panne."""
+    """The source responds, but its content looks like an outage."""
 
 
 @dataclass
@@ -33,7 +33,7 @@ class Visit:
     skipped_past: int = 0
     already_read: int = 0
     read_keys: set[str] = field(default_factory=set)
-    more: bool = False  # il reste des pages a lire
+    more: bool = False  # some pages are still to be read
     not_modified: bool = False
     etag: str | None = None
     last_modified: str | None = None
@@ -49,14 +49,14 @@ async def visit(source: Source, known: list[EventLink], fetcher: Fetcher) -> Vis
     if source.kind == SourceKind.OPENDATA:
         return Visit(events=await opendata.fetch_events(source.url, fetcher))
     single = source.follow_links is None
-    # Sur une page de liste, un 304 ne dit rien des fiches : on relit toujours la liste.
+    # On a listing page, a 304 says nothing about the events: always read the list again.
     page = await fetcher.get(
         source.url,
         etag=source.etag if single else None,
         last_modified=source.last_modified if single else None,
     )
     if page.gone:
-        raise SourceBroken(f"Page introuvable ({page.status})")
+        raise SourceBroken(f"Page not found ({page.status})")
     if page.not_modified:
         return Visit(not_modified=True, etag=source.etag, last_modified=source.last_modified)
 
@@ -65,7 +65,7 @@ async def visit(source: Source, known: list[EventLink], fetcher: Fetcher) -> Vis
         try:
             result.events = events_from_ics(page.text, page.url, source.timezone)
         except ValueError as exc:
-            raise SourceBroken(f"Calendrier illisible : {exc}") from exc
+            raise SourceBroken(f"Unreadable calendar: {exc}") from exc
         return result
 
     result.events = events_from_html(page.text, page.url, source.timezone)
@@ -83,7 +83,7 @@ async def visit(source: Source, known: list[EventLink], fetcher: Fetcher) -> Vis
             past.add(link.key)
         elif link.key.startswith("http"):
             upcoming.append(link.key)
-    # Un event a venir sorti de la liste est revisite directement avant de conclure.
+    # An upcoming event that left the list is visited directly before concluding.
     urls = dict.fromkeys(links + upcoming)
     listed = {e.key for e in result.events}
     for url in urls:
@@ -95,15 +95,15 @@ async def visit(source: Source, known: list[EventLink], fetcher: Fetcher) -> Vis
         try:
             detail = await fetcher.get(url)
         except FetchError as exc:
-            # Une fiche en panne ne bloque pas les autres, et n'est pas une disparition.
-            logger.warning("%s : fiche ignoree, %s", source.name, exc)
+            # One broken page does not block the others, and is not a disappearance.
+            logger.warning("%s: page skipped, %s", source.name, exc)
             result.unchanged_keys.add(url)
             continue
         if detail.gone:
             continue
         found = events_from_html(detail.text, detail.url, source.timezone)
         if len(found) == 1:
-            found[0].key = url  # stable meme si la fiche redirige
+            found[0].key = url  # stable even if the page redirects
         result.events.extend(found)
     return result
 
@@ -118,7 +118,7 @@ async def visit_instagram(
     reading = await instagram.read_posts(source, seen, tag_slugs, fetcher)
     return Visit(
         events=reading.events,
-        # Une publication qui descend dans le profil n'est pas un event disparu.
+        # A post moving down the profile is not an event that disappeared.
         unchanged_keys={link.key for link in known},
         already_read=len(seen),
         read_keys=reading.read_keys,
@@ -147,7 +147,7 @@ async def visit_page(
     )
     return Visit(
         events=[event] if event else [],
-        # Un site refait ou illisible n'annonce pas une annulation.
+        # A redesigned or unreadable site does not announce a cancellation.
         unchanged_keys={link.key for link in known},
         already_read=1,
         read_keys={fingerprint} if fingerprint else set(),
@@ -155,7 +155,7 @@ async def visit_page(
 
 
 def next_interval(current: int, changed: bool, event_soon: bool) -> int:
-    """Plus souvent quand ca bouge ou qu'un event approche, plus rarement sinon."""
+    """More often when things change or an event is near, less often otherwise."""
     if event_soon:
         return MIN_INTERVAL
     target = current // 2 if changed else current * 3 // 2
@@ -171,7 +171,7 @@ async def check_source(
     source_id: uuid.UUID,
     fetcher: Fetcher | None = None,
 ) -> None:
-    # Pas de transaction ouverte pendant les telechargements, qui peuvent durer.
+    # No open transaction during downloads, which can be long.
     async with session_factory() as session:
         source = await session.get(Source, source_id)
         if source is None or not source.is_active:
@@ -198,7 +198,7 @@ async def check_source(
             async with httpx.AsyncClient() as client:
                 result = await run(Fetcher(client))
         if not result.not_modified and not result.total and source.last_event_count:
-            raise SourceBroken(f"0 event trouve contre {source.last_event_count} avant")
+            raise SourceBroken(f"0 events found, down from {source.last_event_count}")
     except (FetchError, SourceBroken) as exc:
         await _save_failure(session_factory, source_id, str(exc), ours=isinstance(exc, NotReady))
         return
@@ -230,7 +230,7 @@ async def check_source(
         source.last_checked_at = now
         source.next_check_at = now + timedelta(hours=1 if result.more else source.interval_hours)
         source.consecutive_failures, source.last_error = 0, None
-    logger.info("%s : %d event(s), change=%s", source.name, len(result.events), changed)
+    logger.info("%s: %d event(s), changed=%s", source.name, len(result.events), changed)
 
 
 async def _save_failure(
@@ -239,7 +239,7 @@ async def _save_failure(
     error: str,
     ours: bool = False,
 ) -> None:
-    """`ours` : probleme de cle ou de quota, a reessayer sans jamais mettre la source en pause."""
+    """`ours`: key or quota problem, to retry without ever pausing the source."""
     now = datetime.now(UTC)
     async with session_factory() as session, session.begin():
         source = await session.get_one(Source, source_id)
@@ -251,4 +251,4 @@ async def _save_failure(
         source.next_check_at = now + timedelta(hours=hours)
         if source.consecutive_failures >= FAILURES_BEFORE_PAUSE:
             source.is_active = False
-    logger.warning("%s : echec %d, %s", source.name, source.consecutive_failures, error)
+    logger.warning("%s: failure %d, %s", source.name, source.consecutive_failures, error)

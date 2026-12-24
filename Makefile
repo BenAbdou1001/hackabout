@@ -3,104 +3,104 @@
         sources sources-import source-add source-set source-check pending show approve reject merge \
         changes change edit details events-import feature reports report-close poster link
 
-# Lance depuis la racine : les chemins de fichiers restent ceux du terminal.
-# Protege les apostrophes : name="GDG M'Sila"
+# Runs from the root: file paths stay relative to the terminal.
+# Protects apostrophes: name="GDG M'Sila"
 q = '$(subst ','\'',$(1))'
 CLI := PYTHONPATH=backend uv run --project backend python -m app.cli
 
-help: ## Affiche cette aide
+help: ## Show this help
 	@awk 'BEGIN{FS=":.*## "} /^[a-z-]+:.*## /{printf "  \033[36m%-12s\033[0m %s\n",$$1,$$2}' $(MAKEFILE_LIST)
 
-setup: ## Cree .env et installe les dependances
+setup: ## Create .env and install the dependencies
 	@test -f .env || { umask 077; sed -e "s/change-me-jwt/$$(openssl rand -hex 32)/" \
-	  -e "s/change-me/$$(openssl rand -hex 24)/" .env.example > .env && echo ".env cree"; }
+	  -e "s/change-me/$$(openssl rand -hex 24)/" .env.example > .env && echo ".env created"; }
 	cd backend && uv sync
 
-up: ## Lance la stack (API sur :8010)
+up: ## Start the stack (API on :8010)
 	docker compose up -d --build
 
-down: ## Arrete la stack (donnees conservees)
+down: ## Stop the stack (data is kept)
 	docker compose down
 
-logs: ## Suit les logs (s=backend pour un seul service)
+logs: ## Follow the logs (s=backend for a single service)
 	docker compose logs -f --tail=200 $(s)
 
-ps: ## Etat des services
+ps: ## Service status
 	docker compose ps
 
-migrate: ## Applique les migrations
+migrate: ## Apply the migrations
 	cd backend && uv run alembic upgrade head
 
-migration: ## Genere une migration (m="description")
+migration: ## Generate a migration (m="description")
 	cd backend && uv run alembic revision --autogenerate -m "$(m)"
 
-test: ## Lance les tests (postgres doit tourner)
+test: ## Run the tests (starts postgres)
 	docker compose up -d --wait postgres
 	cd backend && uv run pytest
 
-lint: ## Verifie le style
+lint: ## Check the style
 	cd backend && uv run ruff check . && uv run ruff format --check .
 
 check: lint test ## Lint + tests
 
-sources: ## Liste les sources
+sources: ## List the sources
 	@$(CLI) sources
 
-source-add: ## Ajoute une source (url= name= [country= follow= kind= organizer=])
+source-add: ## Add a source (url= name= [country= follow= kind= organizer=])
 	@$(CLI) source-add $(call q,$(url)) --name $(call q,$(name)) $(if $(country),--country $(call q,$(country))) \
 	  $(if $(follow),--follow $(call q,$(follow))) $(if $(kind),--kind $(call q,$(kind))) \
 	  $(if $(organizer),--organizer $(call q,$(organizer)))
 
-sources-import: ## Ajoute les sources d'un fichier CSV (file=)
+sources-import: ## Add the sources of a CSV file (file=)
 	@$(CLI) sources-import $(call q,$(file))
 
-source-set: ## Change une source (id= do=trust|untrust|pause|resume)
+source-set: ## Change a source (id= do=trust|untrust|pause|resume)
 	@$(CLI) source-set $(call q,$(id)) $(call q,$(do))
 
-source-check: ## Visite une source maintenant (id=)
+source-check: ## Visit a source now (id=)
 	@$(CLI) source-check $(call q,$(id))
 
-pending: ## Liste les events a valider
+pending: ## List the events to review
 	@$(CLI) events
 
-show: ## Affiche une fiche complete (id=)
+show: ## Show a full record (id=)
 	@$(CLI) show $(call q,$(id))
 
-approve: ## Publie un event (id=)
+approve: ## Publish an event (id=)
 	@$(CLI) approve $(call q,$(id))
 
-reject: ## Refuse un event (id=)
+reject: ## Reject an event (id=)
 	@$(CLI) reject $(call q,$(id))
 
-merge: ## Fusionne un doublon (id= into=)
+merge: ## Merge a duplicate (id= into=)
 	@$(CLI) merge $(call q,$(id)) $(call q,$(into))
 
-changes: ## Liste les changements a valider
+changes: ## List the changes to review
 	@$(CLI) changes
 
-change: ## Traite un changement (id= do=approve|reject)
+change: ## Approve or reject a change (id= do=approve|reject)
 	@$(CLI) change $(call q,$(id)) $(call q,$(do))
 
-edit: ## Corrige un champ (id= field= value=, vide pour effacer)
+edit: ## Correct a field (id= field= value=, empty to clear)
 	@$(CLI) edit $(call q,$(id)) $(call q,$(field)) $(call q,$(value))
 
-feature: ## Met un event en avant (id= do=on|off)
+feature: ## Feature an event (id= do=on|off)
 	@$(CLI) feature $(call q,$(id)) $(call q,$(do))
 
-reports: ## Liste les signalements
+reports: ## List the reports
 	@$(CLI) reports
 
-report-close: ## Marque un signalement comme traite (id=)
+report-close: ## Close a report (id=)
 	@$(CLI) report-close $(call q,$(id))
 
-poster: ## Importe une affiche (file= [source=])
+poster: ## Import a poster (file= [source=])
 	@$(CLI) poster $(call q,$(file)) $(if $(source),--source-url $(call q,$(source)))
 
-link: ## Importe un event depuis une page (url=)
+link: ## Import an event from a page (url=)
 	@$(CLI) link $(call q,$(url))
 
-details: ## Complete des fiches depuis les sites officiels (limit=)
+details: ## Complete records from the official sites (limit=)
 	@$(CLI) details $(if $(limit),--limit $(call q,$(limit)))
 
-events-import: ## Publie une liste d'events verifies a la main (file=)
+events-import: ## Publish a list of manually verified events (file=)
 	@$(CLI) events-import $(call q,$(file))

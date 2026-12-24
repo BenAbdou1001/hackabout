@@ -18,12 +18,12 @@ async def test_untrusted_source_goes_to_moderation(site, visit, make_source, row
 
 async def test_trusted_source_publishes_only_complete_events(site, visit, make_source, rows):
     site.put("a")
-    site.put("b", name="Conference sans date", startDate=None)
+    site.put("b", name="Conference without date", startDate=None)
     await visit(await make_source(is_trusted=True))
     status = {e.title: e.status for e in await rows(Event)}
     assert status == {
         "Hackathon Alger": EventStatus.PUBLISHED,
-        "Conference sans date": EventStatus.PENDING,
+        "Conference without date": EventStatus.PENDING,
     }
 
 
@@ -92,7 +92,7 @@ async def test_vanished_field_keeps_old_value(site, visit, make_source, rows):
 async def test_same_event_from_two_sources_is_one_event(site, visit, make_source, rows):
     site.put("a")
     await visit(await make_source(is_trusted=True))
-    await visit(await make_source("https://autre.test/", is_trusted=True))
+    await visit(await make_source("https://other.test/", is_trusted=True))
     assert len(await rows(Event)) == 1
 
 
@@ -101,7 +101,7 @@ async def test_similar_event_is_flagged_for_moderation(site, visit, make_source,
     await visit(await make_source(is_trusted=True))
     site.events.clear()
     site.put("z", name="Hackathon d'Alger 2030")
-    await visit(await make_source("https://autre.test/", is_trusted=True))
+    await visit(await make_source("https://other.test/", is_trusted=True))
     first, second = await rows(Event)
     assert second.status == EventStatus.PENDING
     assert second.possible_duplicate_of == first.id
@@ -118,16 +118,16 @@ async def test_cancellation(site, visit, make_source, rows):
 
 async def test_vanished_page_becomes_to_confirm_then_comes_back(site, visit, make_source, rows):
     site.put("a")
-    site.put("b", name="Autre atelier")
+    site.put("b", name="Another workshop")
     source = await make_source(is_trusted=True)
     await visit(source)
     del site.events["a"]
     await visit(source)
-    assert (await rows(Event))[0].status == EventStatus.PUBLISHED  # une absence ne suffit pas
+    assert (await rows(Event))[0].status == EventStatus.PUBLISHED  # one absence is not enough
     await visit(source)
     assert {e.title: e.status for e in await rows(Event)} == {
         "Hackathon Alger": EventStatus.TO_CONFIRM,
-        "Autre atelier": EventStatus.PUBLISHED,
+        "Another workshop": EventStatus.PUBLISHED,
     }
     site.put("a")
     await visit(source)
@@ -136,7 +136,7 @@ async def test_vanished_page_becomes_to_confirm_then_comes_back(site, visit, mak
 
 async def test_unlisted_event_is_checked_directly(site, visit, make_source, rows):
     site.put("a")
-    site.put("b", name="Autre atelier")
+    site.put("b", name="Another workshop")
     source = await make_source(is_trusted=True)
     await visit(source)
     site.listed = {"b"}
@@ -190,7 +190,7 @@ async def test_default_us_country_is_replaced_by_the_club_country(site, visit, m
 
 
 async def test_event_already_over_is_not_imported(site, visit, make_source, rows):
-    site.put("vieux", startDate=when(-30))
+    site.put("old", startDate=when(-30))
     site.put("bientot")
     await visit(await make_source())
     [event] = await rows(Event)
@@ -209,6 +209,6 @@ async def test_subtitle_does_not_hide_a_duplicate(site, visit, make_source, rows
     await visit(await make_source())
     del site.events["a"]
     site.put("b", name=other)
-    await visit(await make_source(f"{BASE}/?autre"))
+    await visit(await make_source(f"{BASE}/?other"))
     first, second = await rows(Event)
     assert second.possible_duplicate_of == (first.id if flagged else None)

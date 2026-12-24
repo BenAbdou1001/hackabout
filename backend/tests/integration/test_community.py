@@ -20,7 +20,7 @@ NOW = datetime.now(UTC).replace(microsecond=0)
 SOON = NOW + timedelta(days=10)
 CLUB = {"name": "Micro Club", "website": "https://club.test", "country_code": "DZ"}
 SUBMISSION = {
-    "title": "Hackathon du club",
+    "title": "Club hackathon",
     "type": "hackathon",
     "starts_at": SOON.isoformat(),
     "country_code": "DZ",
@@ -31,11 +31,11 @@ SUBMISSION = {
 
 @pytest.fixture
 def login(api):
-    """Cree un compte et le connecte a la place du precedent."""
+    """Create an account and log it in, in place of the previous one."""
 
     async def _login(name: str) -> None:
         api.cookies.clear()
-        body = {"email": f"{name}@example.com", "password": "motdepasse1", "full_name": name}
+        body = {"email": f"{name}@example.com", "password": "password123", "full_name": name}
         response = await api.post("/auth/register", json=body)
         if response.status_code == 409:
             response = await api.post("/auth/login", json=body)
@@ -91,7 +91,7 @@ async def test_bookmarks(api, login, published):
     url = f"/me/bookmarks/{published['id']}"
     assert [(await api.put(url)).status_code for _ in range(2)] == [204, 204]
     assert [e["id"] for e in (await api.get("/me/bookmarks")).json()] == [published["id"]]
-    await login("autre")
+    await login("other")
     assert (await api.get("/me/bookmarks")).json() == []
     await login("amina")
     assert (await api.delete(url)).status_code == 204
@@ -125,7 +125,7 @@ async def test_submission_needs_a_profile(api, login):
         {"team_min": 5, "team_max": 2},
         {"country_code": None},
         {"country_code": "XX"},
-        {"tags": ["inconnu"]},
+        {"tags": ["unknown"]},
     ],
 )
 async def test_invalid_submissions(api, club, bad):
@@ -165,7 +165,7 @@ async def test_published_event_edits_go_through_moderation(api, session, publish
     body = {"city": "Oran", "tags": ["web"], "title": SUBMISSION["title"]}
     edited = (await api.patch(url, json=body)).json()
     assert (edited["city"], edited["pending_changes"]) == ("Alger", ["city", "tags"])
-    # Une nouvelle demande remplace l'ancienne.
+    # A new request replaces the old one.
     await api.patch(url, json={"city": "Annaba"})
     changes = list(await session.scalars(select(EventChange)))
     assert {c.field: c.new_value for c in changes} == {"city": "Annaba", "tags": ["web"]}
@@ -178,8 +178,8 @@ async def test_published_event_edits_go_through_moderation(api, session, publish
 
 
 async def test_nobody_touches_the_event_of_another(api, login, published):
-    await login("autre")
-    await api.put("/me/organizer", json=CLUB | {"name": "Autre"})
+    await login("other")
+    await api.put("/me/organizer", json=CLUB | {"name": "Other"})
     url = f"/me/events/{published['id']}"
     assert (await api.patch(url, json={"city": "Oran"})).status_code == 404
     assert (await api.post(f"{url}/cancel")).status_code == 404
@@ -203,7 +203,7 @@ async def test_followers_get_one_alert_for_useful_changes_only(api, login, sessi
     id_ = uuid.UUID(published["id"])
     await login("amina")
     await api.put(f"/me/bookmarks/{id_}")
-    await admin.edit_field(session, id_, "description", "nouvelle")
+    await admin.edit_field(session, id_, "description", "new text")
     assert await inbox(api) == []
     await admin.edit_field(session, id_, "city", "Oran")
     await admin.edit_field(session, id_, "city", "Oran")
@@ -213,7 +213,7 @@ async def test_followers_get_one_alert_for_useful_changes_only(api, login, sessi
 async def test_read_notifications(api, login, session, published):
     [mine] = (await api.get("/me/notifications")).json()["items"]
     url = f"/me/notifications/{mine['id']}/read"
-    await login("autre")
+    await login("other")
     assert (await api.post(url)).status_code == 404
     await login("club")
     assert (await api.get("/me/notifications")).json()["unread"] == 1
@@ -257,7 +257,7 @@ async def test_report_reschedules_the_source_and_is_unique(api, login, session, 
 
 
 async def test_deleted_account_keeps_public_event(api, session, published):
-    body = {"password": "motdepasse1"}
+    body = {"password": "password123"}
     assert (await api.post("/auth/me/delete", json=body)).status_code == 204
     event = await session.scalar(select(Event))
     assert (event.status, event.organizer_id) == (EventStatus.PUBLISHED, None)

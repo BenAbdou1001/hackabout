@@ -1,6 +1,6 @@
-"""Plan de site classe par mois (GDG, CNCF) : tous les events d'une plateforme, dans le monde.
+"""Sitemap organized by month (GDG, CNCF): every event of a platform, worldwide.
 
-Chaque page n'est relue que si le site dit l'avoir modifiee.
+A page is only read again if the site says it changed.
 """
 
 import hashlib
@@ -25,7 +25,7 @@ ENTRY = re.compile(r"<loc>\s*(.*?)\s*</loc>(?:\s*<lastmod>\s*(.*?)\s*</lastmod>)
 class Reading:
     events: list[ExtractedEvent] = field(default_factory=list)
     read_keys: set[str] = field(default_factory=set)
-    listed: set[str] = field(default_factory=set)  # toutes les adresses encore au plan du site
+    listed: set[str] = field(default_factory=set)  # every address still in the sitemap
     more: bool = False
 
 
@@ -39,8 +39,8 @@ async def _entries(url: str, fetcher: Fetcher) -> list[tuple[str, str]]:
 
 
 def _version(url: str, modified: str, today: str) -> str:
-    # Une page modifiee aujourd'hui peut l'etre encore : elle sera relue une fois demain.
-    suffix = "|en cours" if modified[:10] >= today else ""
+    # A page changed today may change again: it will be read once more tomorrow.
+    suffix = "|in progress" if modified[:10] >= today else ""
     return hashlib.sha256(f"{url}|{modified}{suffix}".encode()).hexdigest()
 
 
@@ -52,11 +52,11 @@ async def read_pages(url: str, timezone: str, seen: set[str], fetcher: Fetcher) 
         if match := MONTH.search(loc):
             months[int(match[1]) * 12 + int(match[2]) - current] = loc
     if not months:
-        raise FetchError("Aucun mois d'events dans ce plan de site")
+        raise FetchError("No month of events in this sitemap")
 
     result = Reading()
     waiting: dict[str, str] = {}
-    # Le mois en cours en dernier : l'essentiel a deja eu lieu, et le reste a ete lu avant.
+    # Current month last: most of it is already over, and the rest was read before.
     for offset in (*range(1, MONTHS_AHEAD + 1), 0, -1):
         if offset not in months:
             continue
@@ -71,7 +71,7 @@ async def read_pages(url: str, timezone: str, seen: set[str], fetcher: Fetcher) 
         try:
             page = await fetcher.get(page_url)
         except FetchError as exc:
-            logger.warning("Page ignoree : %s", exc)
+            logger.warning("Page skipped: %s", exc)
             continue
         result.read_keys.add(version)
         if page.gone:

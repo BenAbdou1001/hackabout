@@ -1,4 +1,4 @@
-"""File de travaux durable (NATS JetStream) : un travail survit au redemarrage de l'API."""
+"""Durable work queue (NATS JetStream): a job survives an API restart."""
 
 import asyncio
 import json

@@ -25,7 +25,7 @@ class CountryOut(BaseModel):
 
 class CountryWithCount(CountryOut):
     upcoming_events: int
-    new_events: int  # ajoutes depuis 48 h : point qui pulse sur la carte
+    new_events: int  # added in the last 48 h: pulsing dot on the map
 
 
 class CountryStats(CountryWithCount):

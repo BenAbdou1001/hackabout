@@ -1,4 +1,4 @@
-"""Lecture des evenements dans une page schema.org ou un calendrier .ics. Sans reseau."""
+"""Read events from a schema.org page or an .ics calendar. No network access."""
 
 import html as html_entities
 import json
@@ -88,7 +88,7 @@ def _first_url(value: Any, base: str) -> str | None:
 
 
 def _walk(node: Any) -> Iterator[dict[str, Any]]:
-    """Tous les objets Event, y compris dans @graph ou une ItemList."""
+    """All Event objects, including those inside @graph or an ItemList."""
     if isinstance(node, list):
         for item in node:
             yield from _walk(item)
@@ -96,7 +96,7 @@ def _walk(node: Any) -> Iterator[dict[str, Any]]:
         types = [str(t).rsplit("/", 1)[-1] for t in _as_list(node.get("@type"))]
         if any(t.endswith("Event") or t == "Hackathon" for t in types) and node.get("name"):
             yield node
-            return  # les sous-evenements sont le programme, pas des evenements a part
+            return  # sub-events are the schedule, not separate events
         for key in ("@graph", "itemListElement", "item", "mainEntity", "event", "events"):
             yield from _walk(node.get(key))
 
@@ -119,7 +119,7 @@ def _parse_price(offers: Any) -> tuple[bool | None, Decimal | None, str | None]:
         return None, None, None
     price, currency = min(prices, key=lambda p: p[0])
     if price == 0:
-        # Un billet gratuit parmi d'autres payants ne rend pas l'evenement gratuit.
+        # One free ticket among paid ones does not make the event free.
         return (True if all(p == 0 for p, _ in prices) else None), None, None
     return False, price, currency
 
@@ -151,7 +151,7 @@ def _parse_location(
 
 
 def _american_time(start: Any) -> bool:
-    """Faux seulement si l'heure locale annoncee est impossible aux Etats-Unis."""
+    """False only if the announced local time is impossible in the United States."""
     try:
         offset = datetime.fromisoformat(str(start)).utcoffset()
     except ValueError:
@@ -180,7 +180,7 @@ def events_from_html(html: str, page_url: str, timezone: str) -> list[ExtractedE
         description = clean_text(node.get("description"))
         event_format, country, city, venue = _parse_location(node)
         if country == "US" and not _american_time(node.get("startDate")):
-            country = None  # valeur par defaut de la plateforme des GDG, vue pour Amsterdam
+            country = None  # default value of the GDG platform, seen for Amsterdam
         is_free, price, currency = _parse_price(node.get("offers"))
         if is_free is None and isinstance(node.get("isAccessibleForFree"), bool):
             is_free = node["isAccessibleForFree"]
@@ -240,7 +240,7 @@ def events_from_ics(content: str, page_url: str, timezone: str) -> list[Extracte
 
 
 def links_from_html(html: str, page_url: str, contains: str, limit: int) -> list[str]:
-    """Liens du meme site contenant `contains`, dans l'ordre de la page, sans doublon."""
+    """Links of the same site containing `contains`, in page order, without duplicates."""
     host = urlsplit(page_url).netloc
     links: dict[str, None] = {}
     for anchor in LexborHTMLParser(html).css("a[href]"):

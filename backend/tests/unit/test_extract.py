@@ -94,10 +94,10 @@ def test_html_is_stripped_and_broken_json_ignored():
 
 def test_ics():
     content = (FIXTURES / "club.ics").read_text()
-    ctf, atelier = events_from_ics(content, URL, "Africa/Algiers")
+    ctf, workshop = events_from_ics(content, URL, "Africa/Algiers")
     assert ctf.starts_at == datetime(2030, 3, 9, 23, tzinfo=UTC)
     assert ctf.type == EventType.CTF
-    assert atelier.cancelled
+    assert workshop.cancelled
 
 
 @pytest.mark.parametrize(

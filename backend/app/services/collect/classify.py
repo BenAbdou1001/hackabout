@@ -1,10 +1,10 @@
-"""Type et tags deduits de mots-cles. Volontairement simple : la moderation corrige."""
+"""Type and tags guessed from keywords. Deliberately simple: moderation corrects them."""
 
 import re
 
 from app.models.event import EventType
 
-# L'ordre compte : le premier qui correspond gagne.
+# Order matters: the first match wins.
 TYPES: list[tuple[EventType, str]] = [
     (EventType.STARTUP_WEEKEND, r"startup ?week-?end"),
     (EventType.CTF, r"\bctf\b|capture the flag"),
@@ -31,7 +31,7 @@ TAGS: dict[str, str] = {
 
 
 def guess_type(title: str, description: str | None) -> EventType:
-    # Le titre d'abord : une conference peut mentionner un atelier dans sa description.
+    # Title first: a conference may mention a workshop in its description.
     for text in (title, description or ""):
         for event_type, pattern in TYPES:
             if re.search(pattern, text, re.IGNORECASE):

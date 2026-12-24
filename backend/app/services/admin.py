@@ -52,7 +52,7 @@ async def _get[T: Base](
 
 async def _check_country(session: AsyncSession, code: str | None) -> None:
     if code and await session.get(Country, code) is None:
-        raise BadRequest("Pays inconnu")
+        raise BadRequest("Unknown country")
 
 
 async def create_source(session: AsyncSession, data: SourceIn) -> Source:
@@ -68,17 +68,17 @@ async def create_source(session: AsyncSession, data: SourceIn) -> Source:
     try:
         await session.commit()
     except IntegrityError as exc:
-        raise Conflict("Cette source existe deja") from exc
+        raise Conflict("This source already exists") from exc
     return source
 
 
 async def import_sources(session: AsyncSession, items: list[SourceIn]) -> tuple[int, int]:
-    """(ajoutees, deja presentes). Relancer l'import n'ajoute rien en double."""
+    """(added, already there). Running the import again adds no duplicates."""
     if any(i.kind == SourceKind.INSTAGRAM for i in items) and not (
         settings.INSTAGRAM_USER_ID and settings.INSTAGRAM_ACCESS_TOKEN and settings.GEMINI_API_KEY
     ):
         raise BadRequest(
-            "Remplis d'abord INSTAGRAM_USER_ID, INSTAGRAM_ACCESS_TOKEN et GEMINI_API_KEY dans .env"
+            "Set INSTAGRAM_USER_ID, INSTAGRAM_ACCESS_TOKEN and GEMINI_API_KEY in .env first"
         )
     known = set(await session.scalars(select(Source.url)))
     new = [item for item in items if str(item.url) not in known]
@@ -104,10 +104,10 @@ async def update_source(session: AsyncSession, source_id: uuid.UUID, data: Sourc
 
 
 async def check_now(session: AsyncSession, source_id: uuid.UUID) -> Source:
-    """Le worker la prendra a son prochain passage, en moins d'une minute."""
+    """The worker picks it up on its next pass, in less than a minute."""
     source = await _get(session, Source, source_id)
     if not source.is_active:
-        raise Conflict("Source en pause : reactive-la d'abord")
+        raise Conflict("Source is paused: resume it first")
     source.next_check_at = datetime.now(UTC)
     await session.commit()
     return source
@@ -121,7 +121,7 @@ async def list_events(
             select(Event)
             .where(
                 Event.status == status,
-                # Inutile de relire un event deja fini.
+                # No point in reading an event that is already over.
                 or_(
                     Event.status != EventStatus.PENDING,
                     func.coalesce(Event.ends_at, Event.starts_at).is_(None),
@@ -146,9 +146,9 @@ async def event_doubts(session: AsyncSession, event_id: uuid.UUID) -> list[str]:
 async def moderate_event(session: AsyncSession, event_id: uuid.UUID, approve: bool) -> Event:
     event = await _get(session, Event, event_id, lock=True)
     if approve and event.starts_at is None:
-        raise BadRequest("Impossible de publier sans date")
+        raise BadRequest("Cannot publish without a date")
     if event.status == (EventStatus.PUBLISHED if approve else EventStatus.REJECTED):
-        raise Conflict("Deja fait")
+        raise Conflict("Already done")
     event.status = EventStatus.PUBLISHED if approve else EventStatus.REJECTED
     if approve:
         event.possible_duplicate_of = None
@@ -162,9 +162,9 @@ async def moderate_event(session: AsyncSession, event_id: uuid.UUID, approve: bo
 
 
 async def merge_event(session: AsyncSession, event_id: uuid.UUID, target_id: uuid.UUID) -> Event:
-    """Fusionne un doublon : ses sources alimentent desormais la fiche gardee."""
+    """Merge a duplicate: its sources now feed the record that is kept."""
     if event_id == target_id:
-        raise BadRequest("Un evenement ne peut pas etre fusionne avec lui-meme")
+        raise BadRequest("An event cannot be merged with itself")
     event = await _get(session, Event, event_id, lock=True)
     target = await _get(session, Event, target_id, lock=True)
     for link in await session.scalars(select(EventLink).where(EventLink.event_id == event_id)):
@@ -191,7 +191,7 @@ async def list_changes(
 
 
 def _typed(field: str, value: Any) -> Any:
-    """Le changement est stocke en JSON : on lui rend son type (date, prix...)."""
+    """The change is stored as JSON: give it back its type (date, price...)."""
     if field == "status":
         return EventStatus(value)
     return TypeAdapter(ExtractedEvent.model_fields[field].annotation).validate_python(value)
@@ -205,16 +205,16 @@ async def _set_field(session: AsyncSession, event: Event, field: str, value: Any
 
 
 async def edit_field(session: AsyncSession, event_id: uuid.UUID, field: str, value: Any) -> Event:
-    """Correction a la main. `value` a None efface le champ."""
+    """Manual correction. `value` set to None clears the field."""
     if field not in EDITABLE:
-        raise BadRequest(f"Champs modifiables : {', '.join(sorted(EDITABLE))}")
+        raise BadRequest(f"Editable fields: {', '.join(sorted(EDITABLE))}")
     event = await _get(session, Event, event_id, lock=True)
     if field == "country_code":
         await _check_country(session, value)
     if value is None and field in ("title", "type"):
-        raise BadRequest("Ce champ est obligatoire")
+        raise BadRequest("This field is required")
     if value is None and field == "starts_at" and event.status != EventStatus.PENDING:
-        raise BadRequest("Un event publie doit garder une date")
+        raise BadRequest("A published event must keep a date")
     old = getattr(event, field)
     await _set_field(session, event, field, value)
     new = getattr(event, field)
@@ -261,7 +261,7 @@ async def moderate_change(
 ) -> EventChange:
     change = await _get(session, EventChange, change_id, lock=True)
     if change.status != ChangeStatus.PENDING:
-        raise Conflict("Ce changement est deja traite")
+        raise Conflict("This change is already closed")
     if approve:
         event = await _get(session, Event, change.event_id, lock=True)
         await _set_field(session, event, change.field, change.new_value)

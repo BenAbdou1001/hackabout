@@ -1,4 +1,4 @@
-"""Ce qu'un utilisateur connecte peut faire : favoris, signalements, profil et events de club."""
+"""What a logged-in user can do: bookmarks, reports, club profile and events."""
 
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -40,7 +40,7 @@ from app.services import rate_limit
 from app.services.collect.ingest import create_event, find_duplicate, lock
 from app.services.notifications import notify_followers
 
-# Un signalement relance la visite des sources, mais pas plus souvent.
+# A report triggers a new visit of the sources, but no more often than this.
 RECHECK_AFTER = timedelta(hours=1)
 
 
@@ -63,7 +63,7 @@ async def _load_tags(session: AsyncSession, slugs: list[str]) -> list[Tag]:
     return tags
 
 
-# --- Favoris ---
+# --- Bookmarks ---
 
 
 async def add_bookmark(session: AsyncSession, user: User, event_id: uuid.UUID) -> None:
@@ -94,7 +94,7 @@ async def list_bookmarks(session: AsyncSession, user: User, limit: int, offset: 
     )
 
 
-# --- Signalements ---
+# --- Reports ---
 
 
 async def report_event(
@@ -122,7 +122,7 @@ async def report_event(
     await session.commit()
 
 
-# --- Profil d'organisateur ---
+# --- Organizer profile ---
 
 
 async def get_organizer(session: AsyncSession, organizer_id: uuid.UUID) -> Organizer:
@@ -153,7 +153,7 @@ async def save_organizer(session: AsyncSession, user: User, data: OrganizerIn) -
     return organizer
 
 
-# --- Events d'un organisateur ---
+# --- Events of an organizer ---
 
 
 async def _organizer_for_events(session: AsyncSession, user: User) -> Organizer:
@@ -234,8 +234,8 @@ async def submit_event(session: AsyncSession, user: User, data: EventSubmission)
 async def edit_event(
     session: AsyncSession, user: User, event_id: uuid.UUID, data: EventEdit
 ) -> MyEventOut:
-    """Une fiche en attente se modifie directement. Une fiche publiee repasse par la moderation,
-    champ par champ, et reste visible telle quelle en attendant."""
+    """A pending record is edited directly. A published one goes back through moderation,
+    field by field, and stays visible as it is in the meantime."""
     event = await _my_event(session, user, event_id)
     if event.status in (EventStatus.REJECTED, EventStatus.CANCELLED):
         raise Conflict("This event can no longer be edited")
@@ -258,7 +258,7 @@ async def edit_event(
             event.tags = tags
     else:
         as_json = data.model_dump(mode="json", exclude_unset=True)
-        # La derniere demande remplace la precedente sur les memes champs.
+        # The latest request replaces the previous one on the same fields.
         await session.execute(
             delete(EventChange).where(
                 EventChange.event_id == event.id,
@@ -292,7 +292,7 @@ async def edit_event(
 
 
 async def cancel_event(session: AsyncSession, user: User, event_id: uuid.UUID) -> MyEventOut:
-    """Prend effet tout de suite : mieux vaut prevenir trop tot que trop tard."""
+    """Takes effect right away: better to warn too early than too late."""
     event = await _my_event(session, user, event_id)
     if event.status not in (EventStatus.PUBLISHED, EventStatus.TO_CONFIRM):
         raise Conflict("Only a published event can be cancelled")

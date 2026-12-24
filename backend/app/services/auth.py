@@ -19,18 +19,18 @@ from app.models import Country, User, UserSession
 from app.services import rate_limit
 
 ALGORITHM = "HS256"
-# Deux onglets peuvent renouveler en meme temps : l'ancien jeton reste tolere un instant.
+# Two tabs may refresh at the same time: the old token is tolerated for a moment.
 ROTATION_GRACE = timedelta(seconds=30)
 
 _hasher = PasswordHasher()
-# Verifie quand l'email est inconnu, pour que le temps de reponse ne revele rien.
+# Checked when the email is unknown, so that the response time reveals nothing.
 _DUMMY_HASH = _hasher.hash(secrets.token_hex(16))
 
 
 @dataclass
 class Tokens:
     access: str
-    refresh: str | None  # None : le navigateur a deja recu le nouveau
+    refresh: str | None  # None: the browser already received the new one
 
 
 async def hash_password(password: str) -> str:
@@ -106,7 +106,7 @@ async def refresh_session(session: AsyncSession, token: str | None) -> Tokens:
     if row.refresh_hash != digest:
         if now - row.rotated_at <= ROTATION_GRACE:
             return Tokens(_access_token(row.id), None)
-        # Un jeton deja echange revient : il a pu etre vole, on ferme la session.
+        # An already exchanged token comes back: it may have been stolen, close the session.
         await session.delete(row)
         await session.commit()
         raise Unauthorized()
@@ -119,7 +119,7 @@ async def refresh_session(session: AsyncSession, token: str | None) -> Tokens:
 
 
 async def close_session(session: AsyncSession, access: str | None, refresh: str | None) -> None:
-    """Marche aussi quand le jeton d'acces a expire, grace au jeton de renouvellement."""
+    """Also works when the access token has expired, thanks to the refresh token."""
     try:
         row = await current_session(session, access)
         await session.execute(delete(UserSession).where(UserSession.id == row.id))
@@ -166,7 +166,7 @@ async def register(session: AsyncSession, data: RegisterIn, ip: str) -> tuple[Us
 
 
 async def login(session: AsyncSession, data: LoginIn, ip: str) -> tuple[User, Tokens]:
-    # Limite par couple email + adresse, pour qu'un tiers ne puisse pas bloquer un compte.
+    # Limit per email + address pair, so that a third party cannot lock an account.
     await rate_limit.hit(session, "login", f"{data.email}|{ip}", 10)
     await rate_limit.hit(session, "login-ip", ip, 100)
     user = await session.scalar(select(User).where(User.email == data.email))
@@ -188,7 +188,7 @@ async def update_profile(session: AsyncSession, user: User, data: ProfilePatch) 
 
 async def _confirm_password(session: AsyncSession, user: User, password: str | None) -> None:
     if user.password_hash is None:
-        return  # compte Google sans mot de passe
+        return  # Google account without a password
     await rate_limit.hit(session, "confirm", str(user.id), 10)
     if not await verify_password(password or "", user.password_hash):
         raise Forbidden("Incorrect password")
@@ -200,7 +200,7 @@ async def change_password(
     user = current.user
     await _confirm_password(session, user, data.current_password)
     user.password_hash = await hash_password(data.new_password)
-    # Les autres appareils sont deconnectes, au cas ou le compte etait compromis.
+    # Other devices are logged out, in case the account was compromised.
     await close_all_sessions(session, user.id, keep=current.id)
     await session.commit()
 

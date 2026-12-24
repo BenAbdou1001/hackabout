@@ -20,7 +20,7 @@ START = when(30)
 
 
 class Site:
-    """Un faux site de club : une liste, et une fiche par evenement."""
+    """A fake club site: a list, and one page per event."""
 
     def __init__(self):
         self.events: dict[str, dict] = {}

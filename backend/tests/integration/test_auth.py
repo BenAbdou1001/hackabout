@@ -5,8 +5,8 @@ from sqlalchemy import select
 
 from app.models import User, UserSession
 
-ACCOUNT = {"email": "Amina@Example.com", "password": "motdepasse1", "full_name": "Amina"}
-LOGIN = {"email": "amina@example.com", "password": "motdepasse1"}
+ACCOUNT = {"email": "Amina@Example.com", "password": "password123", "full_name": "Amina"}
+LOGIN = {"email": "amina@example.com", "password": "password123"}
 
 
 @pytest.fixture
@@ -48,7 +48,7 @@ async def test_invalid_registration(api, bad):
 
 async def test_login_errors_do_not_reveal_accounts(api, user):
     wrong = await api.post("/auth/login", json=LOGIN | {"password": "mauvais-mdp"})
-    unknown = await api.post("/auth/login", json=LOGIN | {"email": "autre@example.com"})
+    unknown = await api.post("/auth/login", json=LOGIN | {"email": "other@example.com"})
     assert wrong.status_code == unknown.status_code == 401
     assert wrong.json() == unknown.json()
 

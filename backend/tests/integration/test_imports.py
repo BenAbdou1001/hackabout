@@ -22,13 +22,13 @@ READING = dict.fromkeys(PosterReading.model_fields) | {
     "currency": "dzd",
     "registration_url": "forms.gle/abc",
     "tags": ["ai", "tag-invente"],
-    "doubts": ["Annee non ecrite"],
+    "doubts": ["Year not written"],
 }
 
 
 @pytest.fixture
 def model(monkeypatch):
-    """Remplace l'appel au modele et garde ce qui lui est envoye."""
+    """Replace the call to the model and keep what is sent to it."""
     state = SimpleNamespace(reading=dict(READING), status="completed", request=None)
 
     async def create(**kwargs):
@@ -38,7 +38,7 @@ def model(monkeypatch):
         )
 
     client = SimpleNamespace(aio=SimpleNamespace(interactions=SimpleNamespace(create=create)))
-    monkeypatch.setattr(settings, "GEMINI_API_KEY", "cle")
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "key")
     monkeypatch.setattr(poster, "_client", lambda: client)
     return state
 
@@ -67,7 +67,7 @@ async def test_poster_becomes_pending_event(session, model):
     assert event.registration_url == "https://forms.gle/abc"
     assert [t.slug for t in event.tags] == ["ai"]
     assert event.source_url == url
-    assert doubts == ["Annee non ecrite"]
+    assert doubts == ["Year not written"]
     image, caption, _ = model.request["input"]
     assert image["mime_type"] == "image/png"
     assert "Inscrivez-vous" in caption["text"]

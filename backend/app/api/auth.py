@@ -120,7 +120,7 @@ async def resend_verification(
 async def forgot_password(
     session: SessionDep, data: EmailIn, ip: ClientIp, background: BackgroundTasks
 ) -> None:
-    """Meme reponse que le compte existe ou non."""
+    """Same response whether the account exists or not."""
     if user := await email_links.request_reset(session, data.email, ip):
         background.add_task(email_links.send_reset, user)
 

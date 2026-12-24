@@ -1,4 +1,4 @@
-"""API officielle de DZ Event (https://www.dzevent.com/developers/api), avec une cle gratuite."""
+"""Official DZ Event API (https://www.dzevent.com/developers/api), with a free key."""
 
 import json
 from typing import Any
@@ -12,7 +12,7 @@ from app.services.collect.extract import clean_text, parse_datetime
 from app.services.collect.fetcher import Fetcher, FetchError, NotReady
 
 API_URL = "https://www.dzevent.com/api/v1/events"
-MAX_PAGES = 5  # 500 events par visite, sous la limite de 25 requetes par minute
+MAX_PAGES = 5  # 500 events per visit, under the limit of 25 requests per minute
 FORMATS = {
     "physical": EventFormat.ONSITE,
     "in-person": EventFormat.ONSITE,
@@ -27,7 +27,7 @@ def _dict(value: Any) -> dict[str, Any]:
 
 def parse_event(item: dict[str, Any], timezone: str) -> ExtractedEvent | None:
     title, url = clean_text(item.get("title")), item.get("url")
-    # Un event reporte n'a plus de date sure : absent de la liste, il passera "a confirmer".
+    # A postponed event has no reliable date: off the list, it will become "to confirm".
     if not title or not isinstance(url, str) or item.get("scheduleStatus") == "postponed":
         return None
     description = clean_text(item.get("description"))
@@ -52,8 +52,8 @@ def parse_event(item: dict[str, Any], timezone: str) -> ExtractedEvent | None:
 
 async def fetch_events(source_url: str, timezone: str, fetcher: Fetcher) -> list[ExtractedEvent]:
     if not settings.DZEVENT_API_KEY:
-        raise NotReady("DZEVENT_API_KEY manquante dans .env")
-    # Seuls les filtres viennent de la source : la cle ne part jamais vers un autre site.
+        raise NotReady("DZEVENT_API_KEY is missing in .env")
+    # Only the filters come from the source: the key never goes to another site.
     filters = dict(parse_qsl(urlsplit(source_url).query))
     headers = {"Authorization": f"Bearer {settings.DZEVENT_API_KEY}"}
     events: list[ExtractedEvent] = []
@@ -65,7 +65,7 @@ async def fetch_events(source_url: str, timezone: str, fetcher: Fetcher) -> list
             items, more = data["data"], data["pagination"]["hasNextPage"]
             events += [e for item in items if (e := parse_event(item, timezone))]
         except (ValueError, KeyError, TypeError, AttributeError) as exc:
-            raise FetchError("Reponse inattendue de l'API DZ Event") from exc
+            raise FetchError("Unexpected response from the DZ Event API") from exc
         if not more:
             break
     return events

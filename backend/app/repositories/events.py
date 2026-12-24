@@ -13,7 +13,7 @@ NEW_FOR = timedelta(hours=48)
 
 
 def _upcoming() -> ColumnElement[bool]:
-    # Depuis minuit : un evenement sans heure reste visible toute la journee.
+    # Since midnight: an event without a time stays visible all day.
     today = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
     return func.coalesce(Event.ends_at, Event.starts_at) >= today
 
@@ -36,7 +36,7 @@ def _matches(word: str) -> ColumnElement[bool]:
         Event.country.has(name.ilike(pattern, escape="\\"))
         for name in (Country.name, Country.name_fr)
     ]
-    # "Germany" ou "allemagne" ; les mots courts comme "it" ou "de" sont aussi des codes de pays.
+    # "Germany" or "allemagne"; short words like "it" or "de" are also country codes.
     if (len(word) > 3 or word.lower() in ("usa", "uk")) and (code := parse_country(word)):
         found.append(Event.country_code == code)
     return or_(*found)
@@ -70,7 +70,7 @@ def _conditions(f: EventFilters) -> list[ColumnElement[bool]]:
         where.append(Event.starts_at <= f.date_to)
     if not f.include_past and not f.date_from:
         where.append(_upcoming())
-    # Chaque mot doit se trouver quelque part : "react paris" trouve React Conf a Paris.
+    # Each word must be found somewhere: "react paris" finds React Conf in Paris.
     where += [_matches(word) for word in (f.q or "").split()]
     return where
 
@@ -99,7 +99,7 @@ async def get_public_event(session: AsyncSession, ref: str) -> Event | None:
 async def countries_with_counts(
     session: AsyncSession, code: str | None = None
 ) -> list[tuple[Country, int, int]]:
-    """(pays, events a venir, dont ajoutes depuis 48 h)."""
+    """(country, upcoming events, of which added in the last 48 h)."""
     count = func.count(Event.id)
     recent = Event.created_at > datetime.now(UTC) - NEW_FOR
     query = (

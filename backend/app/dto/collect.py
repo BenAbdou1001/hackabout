@@ -6,7 +6,7 @@ from app.models.event import EventFormat, EventLevel, EventType
 
 
 class ExtractedEvent(BaseModel):
-    """Ce qu'une source dit d'un evenement. None = non precise."""
+    """What a source says about an event. None = not specified."""
 
     key: str
     page_url: str
@@ -38,17 +38,17 @@ class ExtractedEvent(BaseModel):
     organizer_url: str | None = None
     organizer_logo_url: str | None = None
     image_url: str | None = None
-    ai_fields: list[str] | None = None  # remplis par un modele
+    ai_fields: list[str] | None = None  # filled in by a model
     cancelled: bool = False
     tags: list[str] = []
-    doubts: list[str] = []  # points a verifier, signales par le modele
+    doubts: list[str] = []  # points to check, reported by the model
 
     @field_validator(
         "registration_url", "organizer_url", "organizer_logo_url", "image_url", mode="after"
     )
     @classmethod
     def only_web_links(cls, value: str | None) -> str | None:
-        # Ces liens sont affiches aux utilisateurs : jamais de javascript: ou data:.
+        # These links are shown to users: never javascript: or data:.
         return value if value and value.lower().startswith(("http://", "https://")) else None
 
     @field_validator("title", "city", "venue", "organizer_name", mode="after")

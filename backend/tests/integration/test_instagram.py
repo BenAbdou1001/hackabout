@@ -21,7 +21,7 @@ JPEG = b"\xff\xd8\xff" + b"0" * 20
 def post(id_: str, **fields) -> dict:
     return {
         "id": id_,
-        "caption": f"legende {id_}",
+        "caption": f"caption {id_}",
         "media_type": "IMAGE",
         "media_url": f"https://scontent.cdninstagram.com/{id_}.jpg",
         "permalink": f"https://www.instagram.com/p/{id_}/",
@@ -36,24 +36,24 @@ def reading(**fields) -> PosterReading:
         "type": "ctf",
         "starts_at": when(20)[:16],
         "tags": ["security"],
-        "doubts": ["Lieu illisible"],
+        "doubts": ["Unreadable place"],
     }
     return PosterReading(**(base | fields))
 
 
 @pytest.fixture
 def meta(monkeypatch):
-    """Faux Meta et faux modele : `posts` est le profil, `readings` ce que lit le modele."""
+    """Fake Meta and fake model: `posts` is the profile, `readings` what the model reads."""
     state = SimpleNamespace(posts=[], readings={}, calls=[], asked=[], error=None)
     monkeypatch.setattr(settings, "INSTAGRAM_USER_ID", "17")
-    monkeypatch.setattr(settings, "INSTAGRAM_ACCESS_TOKEN", "jeton-secret")
+    monkeypatch.setattr(settings, "INSTAGRAM_ACCESS_TOKEN", "secret-token")
 
     def handler(request: httpx.Request) -> httpx.Response:
         state.calls.append(request)
         if request.url.host != "graph.facebook.com":
             return httpx.Response(200, content=JPEG)
         if state.error:
-            body = {"error": {"code": state.error, "message": "jeton-secret refuse"}}
+            body = {"error": {"code": state.error, "message": "secret-token refused"}}
             return httpx.Response(400, json=body)
         return httpx.Response(200, json={"business_discovery": {"media": {"data": state.posts}}})
 
@@ -61,7 +61,7 @@ def meta(monkeypatch):
         caption = content[-1]["text"]
         state.asked.append((caption, content[0]["type"], published))
         for id_, answer in state.readings.items():
-            if f"legende {id_}\n" in caption:
+            if f"caption {id_}\n" in caption:
                 if isinstance(answer, Exception):
                     raise answer
                 return answer
@@ -83,22 +83,22 @@ async def test_poster_becomes_an_event_to_moderate(meta, visit, club, rows, sess
     meta.posts = [post("1")]
     await visit(club, meta.handler)
     [event] = await rows(Event)
-    # Meme source fiable : une lecture par un modele se verifie.
+    # Same trusted source: a reading by a model must be checked.
     assert (event.title, event.status) == ("Hack.INI", EventStatus.PENDING)
     assert (event.organizer_name, event.country_code) == ("Shellmates", "DZ")
     assert event.source_url == "https://www.instagram.com/p/1/"
-    assert await admin.event_doubts(session, event.id) == ["Lieu illisible"]
+    assert await admin.event_doubts(session, event.id) == ["Unreadable place"]
     [(_, kind, published)] = meta.asked
     assert kind == "image"
-    assert published < datetime.now(UTC) - timedelta(days=1)  # date du post, pas du jour
+    assert published < datetime.now(UTC) - timedelta(days=1)  # date of the post, not today
 
 
 async def test_token_only_goes_to_meta_and_never_in_the_address(meta, visit, club):
     meta.posts = [post("1")]
     await visit(club, meta.handler)
     api, image = meta.calls
-    assert api.headers["authorization"] == "Bearer jeton-secret"
-    assert "jeton-secret" not in str(api.url)
+    assert api.headers["authorization"] == "Bearer secret-token"
+    assert "secret-token" not in str(api.url)
     assert "username(shellmates)" in api.url.params["fields"]
     assert "authorization" not in image.headers
 
@@ -127,7 +127,7 @@ async def test_post_leaving_the_profile_is_not_a_cancellation(meta, visit, club,
 
 
 async def test_old_posts_and_extra_posts_wait(meta, visit, club):
-    meta.posts = [post(str(i)) for i in range(7)] + [post("vieux", timestamp=when(-90))]
+    meta.posts = [post(str(i)) for i in range(7)] + [post("old", timestamp=when(-90))]
     await visit(club, meta.handler)
     assert len(meta.asked) == instagram.READS_PER_VISIT
     await visit(club, meta.handler)
@@ -158,7 +158,7 @@ async def test_expired_token_does_not_blame_the_club(meta, visit, club, rows, co
     assert source.consecutive_failures == failures
     assert source.is_active
     assert str(code) in source.last_error
-    assert "jeton-secret" not in json.dumps(source.last_error)
+    assert "secret-token" not in json.dumps(source.last_error)
 
 
 @pytest.mark.parametrize(

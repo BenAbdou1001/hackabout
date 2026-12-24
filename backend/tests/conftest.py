@@ -13,16 +13,16 @@ from app.config import settings
 from app.database import get_session
 from app.main import app
 
-# Tables remplies par les migrations : on les garde entre les tests.
+# Tables filled by the migrations: kept between tests.
 REFERENCE_TABLES = {"countries", "tags", "alembic_version"}
 
 
 @pytest.fixture(scope="session")
 def database_url() -> str:
     url = settings.TEST_DATABASE_URL
-    # Les tests vident la base : on refuse toute base qui n'est pas dediee.
+    # Tests empty the database: refuse any database that is not dedicated to them.
     if not (url and (make_url(url).database or "").endswith("_test")):
-        pytest.exit("TEST_DATABASE_URL doit designer une base dont le nom finit par _test", 1)
+        pytest.exit("TEST_DATABASE_URL must point to a database whose name ends with _test", 1)
     config = Config("alembic.ini")
     config.attributes["database_url"] = url
     command.upgrade(config, "head")

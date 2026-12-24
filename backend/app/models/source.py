@@ -12,17 +12,17 @@ from app.models.event import Event
 
 
 class SourceKind(StrEnum):
-    WEB = "web"  # page contenant des donnees schema.org
-    ICS = "ics"  # calendrier
-    DZEVENT = "dzevent"  # API officielle de DZ Event
-    OPENDATA = "opendata"  # base mondiale sous licence libre
-    SITEMAP = "sitemap"  # plan de site classe par mois
-    PAGE = "page"  # site officiel d'un event annuel, lu par un modele
-    INSTAGRAM = "instagram"  # API officielle de Meta, affiches lues par un modele
+    WEB = "web"  # page with schema.org data
+    ICS = "ics"  # calendar
+    DZEVENT = "dzevent"  # official DZ Event API
+    OPENDATA = "opendata"  # worldwide database under a free license
+    SITEMAP = "sitemap"  # sitemap organized by month
+    PAGE = "page"  # official site of a yearly event, read by a model
+    INSTAGRAM = "instagram"  # official Meta API, posters read by a model
 
 
 class Source(TimestampMixin, Base):
-    """Un site surveille. Le worker le visite quand next_check_at est passe."""
+    """A watched site. The worker visits it once next_check_at has passed."""
 
     __tablename__ = "sources"
 
@@ -30,12 +30,12 @@ class Source(TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(200))
     url: Mapped[str] = mapped_column(Text, unique=True)
     kind: Mapped[SourceKind] = mapped_column(String(10), default=SourceKind.WEB)
-    # Pour une page de liste : ne suivre que les liens contenant ce texte.
+    # For a listing page: only follow the links containing this text.
     follow_links: Mapped[str | None] = mapped_column(String(200))
     country_code: Mapped[str | None] = mapped_column(ForeignKey("countries.code"))
     organizer_name: Mapped[str | None] = mapped_column(String(200))
     timezone: Mapped[str] = mapped_column(String(50), default="Africa/Algiers")
-    # Une source fiable publie sans moderation.
+    # A trusted source publishes without moderation.
     is_trusted: Mapped[bool] = mapped_column(default=False)
     is_active: Mapped[bool] = mapped_column(default=True)
 
@@ -50,7 +50,7 @@ class Source(TimestampMixin, Base):
 
 
 class EventLink(TimestampMixin, Base):
-    """Un evenement tel qu'une source le decrit. Plusieurs sources peuvent pointer la meme fiche."""
+    """An event as a source describes it. Several sources can point to the same record."""
 
     __tablename__ = "event_links"
     __table_args__ = (UniqueConstraint("source_id", "key"),)
@@ -60,10 +60,10 @@ class EventLink(TimestampMixin, Base):
         ForeignKey("events.id", ondelete="CASCADE"), index=True
     )
     source_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sources.id", ondelete="CASCADE"))
-    key: Mapped[str] = mapped_column(Text)  # identifiant stable chez la source
+    key: Mapped[str] = mapped_column(Text)  # stable id at the source
     page_url: Mapped[str] = mapped_column(Text)
-    # Derniere version lue : c'est a elle qu'on compare, pas a la fiche,
-    # pour ne pas ecraser une correction faite a la main.
+    # Last version read: we compare with this one, not with the record,
+    # so that a manual correction is not overwritten.
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
     missing_count: Mapped[int] = mapped_column(default=0)
 
@@ -71,7 +71,7 @@ class EventLink(TimestampMixin, Base):
 
 
 class SeenPost(Base):
-    """Publication deja lue par le modele, event ou non : on ne paie pas deux fois la lecture."""
+    """Post already read by the model, event or not: we never pay twice for a reading."""
 
     __tablename__ = "seen_posts"
 
@@ -89,7 +89,7 @@ class ChangeStatus(StrEnum):
 
 
 class EventChange(Base, TimestampMixin):
-    """Historique des changements detectes, appliques ou en attente de moderation."""
+    """History of detected changes, applied or waiting for moderation."""
 
     __tablename__ = "event_changes"
 

@@ -11,7 +11,7 @@ from app.models.event import Event
 
 
 class Organizer(TimestampMixin, Base):
-    """Profil public d'un club ou d'une communaute, gere par un compte."""
+    """Public profile of a club or community, managed by an account."""
 
     __tablename__ = "organizers"
 
@@ -50,7 +50,7 @@ class NotificationType(StrEnum):
 
 
 class Notification(Base):
-    """Le texte est ecrit par le site, dans la langue de l'utilisateur."""
+    """The text is written by the site, in the user's language."""
 
     __tablename__ = "notifications"
     __table_args__ = (Index("ix_notifications_user_created", "user_id", "created_at"),)
@@ -61,7 +61,7 @@ class Notification(Base):
         ForeignKey("events.id", ondelete="CASCADE"), index=True
     )
     type: Mapped[NotificationType] = mapped_column(String(30))
-    fields: Mapped[list[str]] = mapped_column(JSONB, default=list)  # champs modifies
+    fields: Mapped[list[str]] = mapped_column(JSONB, default=list)  # changed fields
     read_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 

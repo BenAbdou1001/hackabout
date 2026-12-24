@@ -40,7 +40,7 @@ UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 @app.middleware("http")
 async def refuse_foreign_origins(request: Request, call_next):
-    """Un autre site ne doit pas pouvoir agir avec les cookies d'un utilisateur connecte."""
+    """Another site must not be able to act with the cookies of a logged-in user."""
     origin = request.headers.get("origin")
     if request.method in UNSAFE_METHODS and origin is not None:
         own = f"{request.url.scheme}://{request.url.netloc}"
@@ -68,8 +68,8 @@ async def handle_http_error(_: Request, exc: HTTPException) -> JSONResponse:
 
 @app.exception_handler(Exception)
 async def handle_unexpected(_: Request, exc: Exception) -> JSONResponse:
-    logger.error("Erreur non geree", exc_info=exc)
-    return _error(500, "Erreur interne")
+    logger.error("Unhandled error", exc_info=exc)
+    return _error(500, "Internal error")
 
 
 app.include_router(health_router)

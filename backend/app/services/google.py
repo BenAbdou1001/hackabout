@@ -1,4 +1,4 @@
-"""Connexion avec Google : code d'autorisation, PKCE, state et nonce."""
+"""Google sign-in: authorization code, PKCE, state and nonce."""
 
 import base64
 import hashlib
@@ -28,14 +28,14 @@ def redirect_uri() -> str:
 
 
 def safe_path(path: str) -> str:
-    """Chemin interne au site seulement, sinon le lien pourrait renvoyer vers un site pirate."""
+    """Internal site path only, otherwise the link could redirect to a malicious site."""
     if not path.startswith("/") or path.startswith("//") or "\\" in path or not path.isprintable():
         return "/"
     return path
 
 
 def start(next_path: str) -> tuple[str, str]:
-    """(adresse Google, jeton de suivi a garder en cookie)."""
+    """(Google address, tracking token to keep in a cookie)."""
     if not (settings.GOOGLE_CLIENT_ID and settings.GOOGLE_CLIENT_SECRET):
         raise ServiceUnavailable("Google sign-in is not available")
     state, nonce, verifier = (secrets.token_urlsafe(32) for _ in range(3))
@@ -90,7 +90,7 @@ async def exchange_code(code: str, verifier: str) -> str:
                 },
             )
             if response.status_code != 200:
-                logger.warning("Google a refuse le code : HTTP %s", response.status_code)
+                logger.warning("Google refused the code: HTTP %s", response.status_code)
                 raise BadRequest("Google refused the sign-in, please try again")
             return response.json()["id_token"]
     except (httpx.HTTPError, ValueError, KeyError) as exc:
@@ -98,8 +98,8 @@ async def exchange_code(code: str, verifier: str) -> str:
 
 
 def read_identity(id_token: str, nonce: str) -> dict:
-    """Le jeton vient directement de Google en HTTPS : la norme OpenID dispense alors de verifier
-    sa signature (Core, 3.1.3.7), mais pas son contenu."""
+    """The token comes straight from Google over HTTPS: the OpenID standard then waives the check
+    of its signature (Core, 3.1.3.7), but not of its content."""
     try:
         claims = jwt.decode(
             id_token,
@@ -135,8 +135,8 @@ async def sign_in(session: AsyncSession, claims: dict) -> Tokens:
             user = User(email=email, full_name=name)
             session.add(user)
         elif not user.email_verified:
-            # Quelqu'un a pu creer ce compte avec l'email d'un autre : Google prouve qui en est le
-            # proprietaire, donc l'ancien mot de passe et ses connexions ne valent plus rien.
+            # Someone may have created this account with another person's email: Google proves who
+            # owns it, so the old password and its sessions are no longer worth anything.
             user.password_hash = None
             await close_all_sessions(session, user.id)
         user.google_sub = claims["sub"]

@@ -1,6 +1,6 @@
-"""Processus separe de l'API : planifie les visites de sources et les execute.
+"""Process separate from the API: schedules source visits and runs them.
 
-Lancer avec : uv run python -m app.worker
+Run with: uv run python -m app.worker
 """
 
 import asyncio
@@ -27,15 +27,15 @@ CONCURRENCY = 3
 ACK_WAIT = 60
 HEARTBEAT = 20
 MAX_DELIVER = 5
-# Une visite publiee mais jamais faite est reproposee apres ce delai.
+# A visit published but never done is offered again after this delay.
 DETAILS_BATCH = 6
 DETAILS_EVERY = 60
-DETAILS_PAUSE = 1800  # quota atteint ou plus rien a completer
+DETAILS_PAUSE = 1800  # quota reached or nothing left to complete
 LEASE = timedelta(hours=1)
 
 
 async def schedule_due() -> int:
-    """Publie une visite pour chaque source dont l'heure est passee."""
+    """Publish a visit for each source whose time has come."""
     now = datetime.now(UTC)
     async with SessionLocal() as session:
         due = await session.scalars(
@@ -55,7 +55,7 @@ async def schedule_due() -> int:
 
 
 async def purge() -> None:
-    """Efface les connexions expirees et les vieux compteurs d'essais."""
+    """Delete expired sessions and old attempt counters."""
     async with SessionLocal() as session, session.begin():
         await auth.purge_expired(session)
         await rate_limit.purge(session)
@@ -66,19 +66,19 @@ async def _scheduler() -> None:
         try:
             await purge()
             if count := await schedule_due():
-                logger.info("%d visite(s) planifiee(s)", count)
+                logger.info("%d visit(s) scheduled", count)
         except Exception:
-            logger.exception("Planification impossible, nouvel essai dans %ds", SCHEDULE_EVERY)
+            logger.exception("Scheduling failed, retrying in %ds", SCHEDULE_EVERY)
         await asyncio.sleep(SCHEDULE_EVERY)
 
 
 async def _complete_details() -> None:
-    """Un petit lot par minute, pour rester sous la limite gratuite du modele."""
+    """A small batch per minute, to stay under the model's free limit."""
     while settings.GEMINI_API_KEY:
         try:
             done = await details.complete_batch(SessionLocal, DETAILS_BATCH)
         except Exception:
-            logger.exception("Details interrompus")
+            logger.exception("Details interrupted")
             done = 0
         await asyncio.sleep(DETAILS_EVERY if done == DETAILS_BATCH else DETAILS_PAUSE)
 
@@ -93,7 +93,7 @@ async def handle(msg: Msg) -> None:
     try:
         source_id = uuid.UUID(json.loads(msg.data)["source_id"])
     except (ValueError, KeyError, TypeError):
-        logger.error("Message illisible, abandonne")
+        logger.error("Unreadable message, dropped")
         await msg.term()
         return
     heartbeat = asyncio.create_task(_heartbeat(msg))
@@ -101,8 +101,8 @@ async def handle(msg: Msg) -> None:
         await check_source(SessionLocal, source_id)
         await msg.ack()
     except Exception:
-        # Panne de notre cote (base, bug) : on rend le message au lieu de le perdre.
-        logger.exception("Visite de %s interrompue, elle sera reprise", source_id)
+        # Failure on our side (database, bug): give the message back instead of losing it.
+        logger.exception("Visit of %s interrupted, it will be resumed", source_id)
         await msg.nak(delay=60)
     finally:
         heartbeat.cancel()
@@ -126,7 +126,7 @@ async def _consume(stop: asyncio.Event) -> None:
             slots.release()
 
     while not stop.is_set():
-        # On ne prend un message que si une place est libre.
+        # Only take a message if a slot is free.
         await slots.acquire()
         try:
             [msg] = await subscription.fetch(1, timeout=5)
@@ -136,7 +136,7 @@ async def _consume(stop: asyncio.Event) -> None:
         task = asyncio.create_task(run(msg))
         running.add(task)
         task.add_done_callback(running.discard)
-    # Les visites non finies seront redistribuees par NATS.
+    # NATS will redeliver unfinished visits.
     for task in running:
         task.cancel()
 
@@ -146,7 +146,7 @@ async def main() -> None:
     for sig in (signal.SIGTERM, signal.SIGINT):
         asyncio.get_running_loop().add_signal_handler(sig, stop.set)
     background = [asyncio.create_task(job()) for job in (_scheduler, _complete_details)]
-    logger.info("Worker demarre")
+    logger.info("Worker started")
     try:
         await _consume(stop)
     finally:

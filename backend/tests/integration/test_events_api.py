@@ -45,12 +45,12 @@ async def test_pending_event_is_not_readable_by_id(api, add):
 async def test_filters(api, add):
     await add("Hack", ("ai",), type=EventType.HACKATHON, is_free=True, level=EventLevel.BEGINNER)
     await add("Conf", ("web",), type=EventType.CONFERENCE, is_free=False, level=EventLevel.ALL)
-    await add("Inconnu", country_code="MA")
+    await add("Unknown", country_code="MA")
 
     assert await titles(api, country="dz") == {"Hack", "Conf"}
     assert await titles(api, type="hackathon") == {"Hack"}
     assert await titles(api, is_free=True) == {"Hack"}
-    # Un prix non precise n'est ni gratuit ni payant.
+    # A price that is not specified is neither free nor paid.
     assert await titles(api, is_free=False) == {"Conf"}
     assert await titles(api, tags=["ai", "web"]) == {"Hack", "Conf"}
     assert await titles(api, level="beginner") == {"Hack", "Conf"}
@@ -65,10 +65,10 @@ async def test_search_treats_wildcards_as_text(api, add):
 
 async def test_past_events_hidden_by_default(api, add):
     now = datetime.now(UTC)
-    await add("Fini", starts_at=now - timedelta(days=5))
-    await add("En cours", starts_at=now - timedelta(days=5), ends_at=now + timedelta(days=1))
-    assert await titles(api) == {"En cours"}
-    assert await titles(api, include_past=True) == {"Fini", "En cours"}
+    await add("Over", starts_at=now - timedelta(days=5))
+    await add("Ongoing", starts_at=now - timedelta(days=5), ends_at=now + timedelta(days=1))
+    assert await titles(api) == {"Ongoing"}
+    assert await titles(api, include_past=True) == {"Over", "Ongoing"}
 
 
 async def test_pagination(api, add):
@@ -81,7 +81,7 @@ async def test_pagination(api, add):
 
 async def test_country_counts_ignore_pending_and_past(api, add):
     await add("Visible")
-    await add("En attente", status=EventStatus.PENDING)
+    await add("Pending", status=EventStatus.PENDING)
     await add("Passe", starts_at=SOON - timedelta(days=60))
     countries = {c["code"]: c for c in (await api.get("/countries")).json()}
     assert countries["DZ"]["upcoming_events"] == 1

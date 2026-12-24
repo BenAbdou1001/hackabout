@@ -27,8 +27,8 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 def get_client_ip(request: Request) -> str:
-    # Derriere un proxy, lancer uvicorn avec --proxy-headers pour avoir la vraie adresse.
-    return request.client.host if request.client else "inconnue"
+    # Behind a proxy, run uvicorn with --proxy-headers to get the real address.
+    return request.client.host if request.client else "unknown"
 
 
 ClientIp = Annotated[str, Depends(get_client_ip)]

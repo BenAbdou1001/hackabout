@@ -6,9 +6,9 @@ import pytest
 from app.config import settings
 from app.services import mail
 
-ACCOUNT = {"email": "amina@example.com", "password": "motdepasse1", "full_name": "Va sur evil.test"}
+ACCOUNT = {"email": "amina@example.com", "password": "password123", "full_name": "Go to evil.test"}
 OTHER = ACCOUNT | {"email": "bilal@example.com"}
-NEW = "nouveaumotdepasse"
+NEW = "newpassword1"
 
 
 @pytest.fixture
@@ -38,12 +38,12 @@ async def user(api, outbox):
 async def test_verify_email(api, user, outbox):
     [(to, body)] = outbox
     assert to == ACCOUNT["email"]
-    assert "evil.test" not in body  # le nom saisi pourrait servir a pieger quelqu'un
+    assert "evil.test" not in body  # the name entered could be used to trick someone
     assert (await api.get("/auth/me")).json()["email_verified"] is False
     response = await api.post("/auth/verify-email", json={"token": token(outbox)})
     assert response.json()["email_verified"] is True
     assert await post(api, "/verify-email/send") == 204
-    assert len(outbox) == 1  # deja verifie : rien a renvoyer
+    assert len(outbox) == 1  # already verified: nothing to send again
 
 
 async def test_verification_needs_the_right_account(api, user, outbox):
@@ -60,14 +60,14 @@ async def test_reset_password_once_and_disconnect_everywhere(api, user, outbox):
     assert await post(api, "/password/reset", token=link, new_password=NEW) == 204
     assert (await api.get("/auth/me")).status_code == 401
     assert await post(api, "/password/reset", token=link, new_password="encoreunautre") == 400
-    assert await post(api, "/login", email=ACCOUNT["email"], password="motdepasse1") == 401
+    assert await post(api, "/login", email=ACCOUNT["email"], password="password123") == 401
     assert await post(api, "/login", email=ACCOUNT["email"], password=NEW) == 200
     assert (await api.get("/auth/me")).json()["email_verified"] is True
 
 
 async def test_forgot_does_not_reveal_accounts(api, user, outbox):
-    assert await post(api, "/password/forgot", email="inconnu@example.com") == 204
-    assert len(outbox) == 1  # seulement l'email d'inscription
+    assert await post(api, "/password/forgot", email="unknown@example.com") == 204
+    assert len(outbox) == 1  # only the sign-up email
 
 
 async def test_links_are_not_interchangeable(api, user, outbox):
@@ -86,18 +86,18 @@ async def test_mailbox_cannot_be_flooded(api, user, outbox):
 
 async def test_mail_failure_is_silent(api, monkeypatch, caplog):
     def broken(message):
-        raise smtplib.SMTPRecipientsRefused({message["To"]: (550, b"non")})
+        raise smtplib.SMTPRecipientsRefused({message["To"]: (550, b"no")})
 
     monkeypatch.setattr(settings, "SMTP_HOST", "smtp.test")
     monkeypatch.setattr(settings, "MAIL_FROM", "HackGlobe <contact@hackglobe.test>")
     monkeypatch.setattr(mail, "_send", broken)
     assert await post(api, "/register", **ACCOUNT) == 201
-    assert "Email non envoye" in caplog.text
+    assert "Email not sent" in caplog.text
     assert ACCOUNT["email"] not in caplog.text
 
 
 async def test_production_never_logs_the_link(monkeypatch, caplog):
     monkeypatch.setattr(settings, "SMTP_HOST", "")
     monkeypatch.setattr(settings, "ENV", "production")
-    await mail.send("a@example.com", "Sujet", "https://site.test/#token=secret")
+    await mail.send("a@example.com", "Subject", "https://site.test/#token=secret")
     assert "secret" not in caplog.text
