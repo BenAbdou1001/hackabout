@@ -31,16 +31,61 @@ Liste de départ fournie par le fondateur, vérifiée le 2026-12-24. À complét
 GDG Oran, Constantine, Batna, Tizi Ouzou, Tlemcen, Médéa, Mascara, Sidi Bel Abbès, El Oued, Naâma,
 El Bayadh, Les Rosiers. Le chapitre est peut-être fermé, ou sous un autre nom.
 
-## Aucun site trouvé pour l'instant
+## Comptes Instagram
 
-À chercher sur Instagram, Facebook ou LinkedIn, ou à inviter à créer un profil d'organisateur :
-Open Source Club (Université Alger 1), ETIC (ESI), Women Techmakers Algiers, School of AI Algiers,
-Computer Science Community Club (CSCC, Blida 1), AlphaBit Club (ESI-SBA), ByteCraft (ESTIN),
-Nexus (ESTIN), Setif Developers Group, Ascension (Université de Sétif), Muhandis,
-Horizon Club (ENSTTIC), UDev (USTO), Mozilla Campus Club (Constantine), DIGITECH,
-CDEC (Blida 1), Youth Idea, INJAZ El Djazair, GAAN, Project Initiative Club (USTHB), IEC District,
-CNCF Oran, ORIA, Free Software & GNU/Linux Algeria, Algeria Venture,
-Cyberparc de Sidi Abdellah, DjazairIA Incubator.
+Trouvés le 2026-12-24 par moteur de recherche. « Sûr » : lien publié par le club lui-même (son site ou
+sa page GDG). « Bio » : la description du compte correspond. « À confirmer » : probable seulement.
+
+| Communauté de la liste | Compte | Preuve |
+|---|---|---|
+| Micro Club (USTHB) | microclub_usthb | sûr |
+| Club Scientifique de l'ESI (CSE) | cse.club | sûr |
+| Ingeniums (ESI-SBA) | ingeniums22 | sûr |
+| GDG Algiers | gdg_algiers | sûr |
+| GDG Ghardaïa | gdg.ghardaia | sûr |
+| GDG M'Sila | gdgmsila | sûr |
+| GDG Sétif | gdgsetif | sûr |
+| GDG Batna (on Campus Batna 2) | gdgc.batna | sûr |
+| GDSC / GDG on Campus USTO-MB | gdg_on_campus_usto_mb | sûr |
+| Shellmates (ESI) | shellmates | bio |
+| ETIC (ESI) | etic_club | bio |
+| School of AI Algiers | soai_algiers | bio |
+| Women Techmakers Algiers | wtm_algiers | bio |
+| Open Source Club (Alger 1) | open.source.club | bio |
+| CSCC (Blida 1) | cscclub | bio |
+| CDEC (Blida 1) | cdec.blida | bio |
+| AlphaBit (ESI-SBA) | alphabitclub | bio |
+| ByteCraft (ESTIN) | bytecraft.club | bio |
+| Nexus (ESTIN) | nexus.estin | bio |
+| Horizon Club (ENSTTIC) | horizon___club | bio |
+| Project Initiative Club (USTHB) | project.initiative.usthb | bio |
+| OWASP Algiers | owasp.algiers | bio |
+| Algeria Startup Challenge | algeriastartupchallenge | bio |
+| Algeria Venture | algeriaventure | bio |
+| GDG Tlemcen | gdg.tlemcen | bio ; un second compte existe, gdg_tlemcen13 |
+| Muhandis (ENP Oran) | muhandisclub | à confirmer |
+| Team Open Minds | openmindsclub | à confirmer : c'est l'Open Minds Club de l'USTHB |
+| Youth Idea | unjeune.uneidee | à confirmer : « Un jeune, une idée » (Cheb Fikra) |
+| INJAZ El Djazair | injazeldjazair | à confirmer |
+
+Trouvés en plus : gdg_ensia (sûr), algeria2.0 (sûr), leancubator_ (sûr), soai_bejaia (ESTIN),
+secai_club (ENSIA), code.esi (ESI), techzone._.club (Sétif), nexus.club_ (IFAG Alger),
+algeria_game_challenge.
+
+Facebook seulement : UDev (UDevCommunity), GDG Tiaret (gdgtiaret), GDG Sidi Bel Abbès (gdgsba), et
+peut-être IEC District (IEC.ENP, le club de génie industriel de l'ENP).
+
+Introuvables : Setif Developers Group, Ascension (Sétif), Mozilla Campus Club (Constantine), DIGITECH,
+GDG Oran, Constantine, Tizi Ouzou, Médéa, Mascara, El Oued, Naâma, El Bayadh et Les Rosiers, GAAN,
+AWS Users Group Algeria, CNCF Oran, ORIA, Free Software & GNU/Linux Algeria, Cyberparc de Sidi
+Abdellah, DjazairIA Incubator.
+
+### Lire leurs publications
+
+Pas de robot sur instagram.com. La voie prévue par Meta est l'API
+[Business Discovery](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/business_discovery) :
+elle lit les publications d'un autre compte **professionnel** (pas les comptes personnels), à partir de
+notre propre compte professionnel et d'une app Meta.
 
 ## Autres pistes
 
