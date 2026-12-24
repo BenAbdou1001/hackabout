@@ -21,6 +21,7 @@ from app.models import (
     Source,
     Tag,
 )
+from app.services.notifications import notify_followers
 
 # Une erreur sur ces champs fait rater l'evenement : moderation si la source n'est pas fiable.
 SENSITIVE = {
@@ -124,6 +125,7 @@ async def _update(
     after = data.model_dump(mode="json")
     values = _columns(data)
     changed = False
+    applied: set[str] = set()
     # Une fiche pas encore visible se met a jour sans risque.
     free_edit = source.is_trusted or event.status == EventStatus.PENDING
     for field, value in values.items():
@@ -134,6 +136,7 @@ async def _update(
         apply = free_edit or field not in SENSITIVE
         if apply:
             setattr(event, field, value)
+            applied.add(field)
         await _record(session, source, event, field, before.get(field), after[field], apply)
 
     if data.cancelled != before.get("cancelled", False) and event.status != EventStatus.REJECTED:
@@ -144,6 +147,10 @@ async def _update(
         await _record(session, source, event, "status", event.status, new, apply)
         if apply:
             event.status = new
+            applied.add("status")
+
+    if applied:
+        await notify_followers(session, event, applied)
 
     # On garde les anciennes valeurs des champs disparus, pour comparer juste la prochaine fois.
     kept = {k: before[k] for k in after if after[k] is None and before.get(k) is not None}
@@ -207,6 +214,7 @@ async def _track_missing(
                     session, source, event, "status", event.status, EventStatus.PUBLISHED, True
                 )
                 event.status, changed = EventStatus.PUBLISHED, True
+                await notify_followers(session, event, {"status"})
             continue
         end = event.ends_at or event.starts_at
         if end is None or end < now - timedelta(days=1):
@@ -228,4 +236,5 @@ async def _track_missing(
                 session, source, event, "status", event.status, EventStatus.TO_CONFIRM, True
             )
             event.status, changed = EventStatus.TO_CONFIRM, True
+            await notify_followers(session, event, {"status"})
     return changed

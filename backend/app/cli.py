@@ -20,8 +20,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import SessionLocal, engine
 from app.dto.admin import SourceIn, SourcePatch
 from app.exceptions import AppError, BadRequest, Conflict, NotFound
-from app.models import Base, ChangeStatus, Event, EventChange, EventStatus, Source
+from app.models import Base, ChangeStatus, Event, EventChange, EventReport, EventStatus, Source
 from app.services import admin, imports
+from app.services.collect.extract import parse_datetime
 
 DISPLAY_TIMEZONE = ZoneInfo("Africa/Algiers")
 
@@ -172,6 +173,37 @@ async def cmd_change(session: AsyncSession, args: argparse.Namespace) -> None:
     print("Changement applique" if args.decision == "approve" else "Changement refuse")
 
 
+async def cmd_edit(session: AsyncSession, args: argparse.Namespace) -> None:
+    event = await find(session, Event, args.id)
+    value: object = args.value or None
+    if value and args.field in ("starts_at", "ends_at", "registration_deadline"):
+        value = parse_datetime(args.value, DISPLAY_TIMEZONE.key)
+        if value is None:
+            raise BadRequest("Date attendue au format 2027-03-14T09:00 (heure d'Alger)")
+    event = await admin.edit_field(session, event.id, args.field, value)
+    print(f"{args.field} = {clean(getattr(event, args.field))}")
+
+
+async def cmd_feature(session: AsyncSession, args: argparse.Namespace) -> None:
+    event = await find(session, Event, args.id)
+    await admin.set_featured(session, event.id, args.state == "on")
+    print("Mis en avant" if args.state == "on" else "Retire de la une")
+
+
+async def cmd_reports(session: AsyncSession, args: argparse.Namespace) -> None:
+    reports = await admin.list_reports(session, args.limit)
+    for report in reports:
+        print(f"{short(report.id)}  {report.reason}  {clean(report.event.title)}")
+        print(f"          event {short(report.event_id)} : {clean(report.message or '-')}")
+    print(f"{len(reports)} signalement(s) a traiter")
+
+
+async def cmd_report_close(session: AsyncSession, args: argparse.Namespace) -> None:
+    report = await find(session, EventReport, args.id)
+    await admin.close_report(session, report.id)
+    print("Signalement traite")
+
+
 def print_import(event: Event, doubts: list[str]) -> None:
     print_event(event)
     for doubt in doubts:
@@ -236,6 +268,14 @@ def build_parser() -> argparse.ArgumentParser:
     changes.add_argument("--limit", type=int, default=50)
     change = add("change", cmd_change, "accepter ou refuser un changement", "id")
     change.add_argument("decision", choices=["approve", "reject"])
+
+    edit = add("edit", cmd_edit, "corriger un champ (valeur vide = effacer)", "id", "field")
+    edit.add_argument("value")
+    feature = add("feature", cmd_feature, "mettre un event en avant", "id")
+    feature.add_argument("state", choices=["on", "off"])
+    reports = add("reports", cmd_reports, "lister les signalements")
+    reports.add_argument("--limit", type=int, default=50)
+    add("report-close", cmd_report_close, "marquer un signalement comme traite", "id")
 
     poster = add("poster", cmd_poster, "importer une affiche")
     poster.add_argument("file", type=Path)

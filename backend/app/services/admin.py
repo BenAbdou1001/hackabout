@@ -3,7 +3,9 @@ from datetime import UTC, datetime
 from typing import Any
 
 from pydantic import TypeAdapter
-from sqlalchemy import select
+from pydantic_core import to_jsonable_python
+from sqlalchemy import literal, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,14 +14,21 @@ from app.dto.collect import ExtractedEvent
 from app.exceptions import BadRequest, Conflict, NotFound
 from app.models import (
     Base,
+    Bookmark,
     ChangeStatus,
     Country,
     Event,
     EventChange,
     EventLink,
+    EventReport,
     EventStatus,
+    NotificationType,
     Source,
+    Tag,
 )
+from app.services.notifications import notify_followers, notify_organizer
+
+EDITABLE = set(ExtractedEvent.model_fields) - {"key", "page_url", "cancelled", "tags"}
 
 
 async def _get[T: Base](
@@ -93,9 +102,16 @@ async def moderate_event(session: AsyncSession, event_id: uuid.UUID, approve: bo
     event = await _get(session, Event, event_id, lock=True)
     if approve and event.starts_at is None:
         raise BadRequest("Impossible de publier sans date")
+    if event.status == (EventStatus.PUBLISHED if approve else EventStatus.REJECTED):
+        raise Conflict("Deja fait")
     event.status = EventStatus.PUBLISHED if approve else EventStatus.REJECTED
     if approve:
         event.possible_duplicate_of = None
+    await notify_organizer(
+        session,
+        event,
+        NotificationType.SUBMISSION_APPROVED if approve else NotificationType.SUBMISSION_REJECTED,
+    )
     await session.commit()
     return event
 
@@ -108,6 +124,12 @@ async def merge_event(session: AsyncSession, event_id: uuid.UUID, target_id: uui
     target = await _get(session, Event, target_id, lock=True)
     for link in await session.scalars(select(EventLink).where(EventLink.event_id == event_id)):
         link.event = target
+    followers = select(Bookmark.user_id, literal(target.id)).where(Bookmark.event_id == event_id)
+    await session.execute(
+        insert(Bookmark).from_select(["user_id", "event_id"], followers).on_conflict_do_nothing()
+    )
+    if target.organizer_id is None:
+        target.organizer_id = event.organizer_id
     await session.flush()
     await session.delete(event)
     await session.commit()
@@ -130,6 +152,65 @@ def _typed(field: str, value: Any) -> Any:
     return TypeAdapter(ExtractedEvent.model_fields[field].annotation).validate_python(value)
 
 
+async def _set_field(session: AsyncSession, event: Event, field: str, value: Any) -> None:
+    if field == "tags":
+        event.tags = list(await session.scalars(select(Tag).where(Tag.slug.in_(value))))
+    else:
+        setattr(event, field, _typed(field, value))
+
+
+async def edit_field(session: AsyncSession, event_id: uuid.UUID, field: str, value: Any) -> Event:
+    """Correction a la main. `value` a None efface le champ."""
+    if field not in EDITABLE:
+        raise BadRequest(f"Champs modifiables : {', '.join(sorted(EDITABLE))}")
+    event = await _get(session, Event, event_id, lock=True)
+    if field == "country_code":
+        await _check_country(session, value)
+    if value is None and field in ("title", "type"):
+        raise BadRequest("Ce champ est obligatoire")
+    if value is None and field == "starts_at" and event.status != EventStatus.PENDING:
+        raise BadRequest("Un event publie doit garder une date")
+    old = getattr(event, field)
+    await _set_field(session, event, field, value)
+    new = getattr(event, field)
+    if new != old:
+        session.add(
+            EventChange(
+                event_id=event.id,
+                field=field,
+                old_value=to_jsonable_python(old),
+                new_value=to_jsonable_python(new),
+                status=ChangeStatus.APPLIED,
+            )
+        )
+        await notify_followers(session, event, {field})
+    await session.commit()
+    return event
+
+
+async def set_featured(session: AsyncSession, event_id: uuid.UUID, featured: bool) -> Event:
+    event = await _get(session, Event, event_id)
+    event.is_featured = featured
+    await session.commit()
+    return event
+
+
+async def list_reports(session: AsyncSession, limit: int) -> list[EventReport]:
+    return list(
+        await session.scalars(
+            select(EventReport)
+            .where(EventReport.handled.is_(False))
+            .order_by(EventReport.created_at)
+            .limit(limit)
+        )
+    )
+
+
+async def close_report(session: AsyncSession, report_id: uuid.UUID) -> None:
+    (await _get(session, EventReport, report_id)).handled = True
+    await session.commit()
+
+
 async def moderate_change(
     session: AsyncSession, change_id: uuid.UUID, approve: bool
 ) -> EventChange:
@@ -138,7 +219,15 @@ async def moderate_change(
         raise Conflict("Ce changement est deja traite")
     if approve:
         event = await _get(session, Event, change.event_id, lock=True)
-        setattr(event, change.field, _typed(change.field, change.new_value))
+        await _set_field(session, event, change.field, change.new_value)
+        await notify_followers(session, event, {change.field})
+    if change.source_id is None:
+        await notify_organizer(
+            session,
+            await _get(session, Event, change.event_id),
+            NotificationType.CHANGE_APPROVED if approve else NotificationType.CHANGE_REJECTED,
+            [change.field],
+        )
     change.status = ChangeStatus.APPLIED if approve else ChangeStatus.REJECTED
     await session.commit()
     return change

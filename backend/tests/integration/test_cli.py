@@ -137,3 +137,16 @@ async def test_poster_file_checks(run, tmp_path):
     big.write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 5 * 1024 * 1024)
     code, out = await run("poster", str(big))
     assert (code, "5 Mo" in out) == (1, True)
+
+
+async def test_edit_feature_and_errors(run, session, event):
+    id_ = str(event.id)
+    assert (await run("edit", id_, "city", "Oran"))[0] == 0
+    assert (await run("edit", id_, "starts_at", "2030-03-14T09:00"))[0] == 0
+    assert (await run("feature", id_, "on"))[0] == 0
+    await session.refresh(event)
+    assert (event.city, event.is_featured) == ("Oran", True)
+    assert event.starts_at == datetime(2030, 3, 14, 8, tzinfo=UTC)
+    for field, value in (("id", "x"), ("starts_at", "demain"), ("title", ""), ("type", "fete")):
+        assert (await run("edit", id_, field, value))[0] == 1, field
+    assert "0 signalement(s)" in (await run("reports"))[1]

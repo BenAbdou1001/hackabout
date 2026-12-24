@@ -97,6 +97,10 @@ class Event(TimestampMixin, Base):
     image_url: Mapped[str | None] = mapped_column(Text)
     source_url: Mapped[str | None] = mapped_column(Text)
 
+    # Compte qui gere la fiche, si elle a ete soumise par un organisateur.
+    organizer_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("organizers.id", ondelete="SET NULL"), index=True
+    )
     # Rempli quand la fiche ressemble a une autre sans certitude : a trancher en moderation.
     possible_duplicate_of: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("events.id", ondelete="SET NULL")

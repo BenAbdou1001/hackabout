@@ -39,6 +39,20 @@ Un worker séparé visite chaque source quand son heure est venue (de 6 h à 7 j
 Un event qui disparaît passe « à confirmer » après deux visites, jamais « annulé » d'office.
 Une source en échec 5 fois de suite est mise en pause.
 
+## Comptes
+
+- **Connexion** (`/auth`) : email et mot de passe, ou Google si `GOOGLE_CLIENT_ID` et
+  `GOOGLE_CLIENT_SECRET` sont remplis. Les jetons sont dans des cookies httpOnly ; se déconnecter
+  ferme vraiment la session.
+- **Espace personnel** (`/me`) : favoris, notifications, profil d'organisateur et events du club.
+- **Organisateurs** : un event soumis attend la modération. Une fois publié, ses modifications
+  repassent par la modération (`make changes`), sauf l'annulation, qui est immédiate.
+- **Notifications** : ceux qui ont un event en favori sont prévenus si la date, le lieu, le prix ou
+  le statut change.
+
+En production : `ENV=production`, HTTPS, et `ALLOWED_ORIGINS`, `API_URL` et `FRONTEND_URL` avec les
+vraies adresses.
+
 ## Administration
 
 Il n'y a aucune route d'administration : tout passe par des commandes, sur la machine qui a accès à
@@ -56,6 +70,10 @@ make reject id=...
 make merge id=... into=...                    # fusionner un doublon
 make changes                                  # changements de date, lieu ou prix à valider
 make change id=... do=approve                 # ou do=reject
+make edit id=... field=city value="Oran"       # corriger une fiche
+make feature id=... do=on                     # mettre en avant
+make reports                                  # signalements des utilisateurs
+make report-close id=...
 make poster file=affiche.jpg source=https://...
 make link url=https://...
 ```

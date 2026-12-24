@@ -33,6 +33,8 @@ def _conditions(f: EventFilters) -> list[ColumnElement[bool]]:
         where.append(Event.level.in_([f.level, EventLevel.ALL]))
     if f.featured is not None:
         where.append(Event.is_featured.is_(f.featured))
+    if f.organizer:
+        where.append(Event.organizer_id == f.organizer)
     if f.tags:
         where.append(Event.tags.any(Tag.slug.in_(f.tags)))
     if f.date_from:

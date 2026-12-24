@@ -53,6 +53,7 @@ class EventOut(BaseModel):
     language: str | None
     prizes: str | None
     sponsors: str | None
+    organizer_id: uuid.UUID | None
     organizer_name: str | None
     organizer_url: str | None
     organizer_logo_url: str | None
@@ -79,6 +80,7 @@ class EventFilters(BaseModel):
     date_from: AwareDatetime | None = None
     date_to: AwareDatetime | None = None
     featured: bool | None = None
+    organizer: uuid.UUID | None = None
     include_past: bool = False
     page: int = Field(1, ge=1, le=10_000)
     page_size: int = Field(20, ge=1, le=100)

@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 .PHONY: help setup up down logs ps migrate migration test lint check \
         sources source-add source-set source-check pending show approve reject merge \
-        changes change poster link
+        changes change edit feature reports report-close poster link
 
 # Lance depuis la racine : les chemins de fichiers restent ceux du terminal.
 CLI := PYTHONPATH=backend uv run --project backend python -m app.cli
@@ -75,6 +75,18 @@ changes: ## Liste les changements a valider
 
 change: ## Traite un changement (id= do=approve|reject)
 	@$(CLI) change '$(id)' '$(do)'
+
+edit: ## Corrige un champ (id= field= value=, vide pour effacer)
+	@$(CLI) edit '$(id)' '$(field)' '$(value)'
+
+feature: ## Met un event en avant (id= do=on|off)
+	@$(CLI) feature '$(id)' '$(do)'
+
+reports: ## Liste les signalements
+	@$(CLI) reports
+
+report-close: ## Marque un signalement comme traite (id=)
+	@$(CLI) report-close '$(id)'
 
 poster: ## Importe une affiche (file= [source=])
 	@$(CLI) poster '$(file)' $(if $(source),--source-url '$(source)')
