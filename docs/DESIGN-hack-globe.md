@@ -2,7 +2,7 @@
 
 > A global discovery platform for hackathons and tech events, organized by country. The world is a jigsaw puzzle: a flat, carefully cut map where the country you pick lifts out of the board.
 
-**Mockup:** [HackGlobe in Figma](https://www.figma.com/), page "Home". The home page and the country page are designed for desktop (1440px). The event page and mobile are described here but not drawn yet.
+**Mockup:** [HackGlobe in Figma](https://www.figma.com/), page "Home". The home, country and event pages are designed for desktop (1440px). Mobile is described here but not drawn yet.
 
 ---
 
@@ -347,35 +347,43 @@ Horizontal row of dropdowns, below the page title.
 
 ### 7.3 Event Page (`/event/{slug}`)
 
-To be drawn. Example of address: `/event/devfest-algiers-2027-3fa2b1`.
+Example of address: `/event/algeria-mobile-summit-2027-74ebc6`.
 
 ```
 ┌──────────────────────────────────────────────┐
-│ Navbar                                        │
+│ Navbar                                        │  sea
+│ ← Algeria                                     │
+│                              real map,        │
+│ Algeria Mobile               country lifted   │
+│ Summit 2027                  in red, pin on   │
+│ Conference in Algiers, dates the city         │
+│ [ Register ] [ Bookmark ]                     │
 ├──────────────────────────────────────────────┤
-│ Back to Algeria                               │
-│                                               │
-│ DevFest Algiers 2027         window on the    │
-│ Conference by GDG Algiers    map, country     │
-│                              lifted in red    │
-│ [ Register ]  [ Bookmark ]                    │
+│ Dates            27–30 January   About this   │  white
+│ Registration ends Not specified  event        │
+│ Place            SAFEX, Algiers  Description  │
+│ Price            Free            Organizer    │
+│ Who can attend   Everyone        Official site│
+│ Level, places, language          Report       │
 ├──────────────────────────────────────────────┤
-│ Dates              15–17 March 2027           │
-│ Registration ends  28 February                │
-│ Place              USTHB, Algiers             │
-│ Price              Free, meals included       │
-│ Who can attend     Open to everyone           │
-│ Team               3–5 members                │
-│ Places             200                        │
+│ Also in Algeria                               │  sea
+│ 14 Jan   row            23 Mar     row        │
+│ [ See all 7 events in Algeria ]               │
 ├──────────────────────────────────────────────┤
-│ Description, prizes, sponsors                 │
-│ Footer                                        │
+│ Footer                                        │  night
 └──────────────────────────────────────────────┘
 ```
 
-- Unknown information is written `Not specified`, never left blank or guessed
+- Event name at `72px`, on the empty side of the map. Long titles go down to `48px`
+- The city is marked with a black pin, on its real position. No pin when the city is unknown
+- An online event has no lifted country: the whole world stays flat, and the place is `Online`
+- Facts: one line each, label on the left in `--text-secondary`, value on the right in Inter 600
+- Unknown information is written `Not specified` in regular weight, never left blank or guessed
 - Fields read automatically from the official site show a small `Check on the official site` note
+- `Team size` only appears for events with teams. Prizes and sponsors come under the description, when known
 - Sponsors are names, not logos: sources do not provide them
+- `Report a mistake` opens a short form
+- **Cancelled:** title struck through, `Cancelled` under it, no `Register` button, country not lifted
 
 ---
 
