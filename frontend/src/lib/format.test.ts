@@ -30,6 +30,8 @@ describe("formatDates", () => {
     ["2026-12-26T00:00:00Z", "2026-12-27T00:00:00Z", null, "26–27 Dec"],
     ["2026-12-26T00:00:00Z", "2027-01-02T00:00:00Z", null, "26 Dec–2 Jan"],
     ["2027-12-01T00:00:00Z", "2027-12-03T00:00:00Z", null, "1–3 Dec 2027"],
+    ["2026-01-01T00:00:00Z", "2027-03-31T00:00:00Z", null, "Until 31 Mar"],
+    ["2026-12-20T00:00:00Z", "2027-12-31T00:00:00Z", null, "Until 31 Dec 2027"],
     // An end before the start is ignored.
     ["2027-03-23T00:00:00Z", "2026-03-24T00:00:00Z", null, "Tue 23 Mar"],
     // 01:00 UTC is still the evening before in New York, and already the 14th in Tokyo.

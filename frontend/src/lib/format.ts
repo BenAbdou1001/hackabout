@@ -55,7 +55,7 @@ function toDay(iso: string, countryCode: string | null, long = false): Day {
   };
 }
 
-/** "Sat 26 Dec", "26–27 Dec", "26 Dec–2 Jan"; with the year when it is far away. */
+/** "Sat 26 Dec", "26–27 Dec", "26 Dec–2 Jan", "Until 31 Mar" once under way; with the year when it is far away. */
 export function formatDates(
   startsAt: string | null,
   endsAt: string | null,
@@ -66,6 +66,12 @@ export function formatDates(
   const start = toDay(startsAt, countryCode);
   // An end before the start is a mistake of the source: ignore it.
   const end = endsAt && endsAt >= startsAt ? toDay(endsAt, countryCode) : start;
+  const sameDay = start.year === end.year && start.month === end.month && start.day === end.day;
+  const today = now.toISOString().slice(0, 10);
+  if (!sameDay && startsAt.slice(0, 10) < today && endsAt && endsAt.slice(0, 10) >= today) {
+    const late = new Date(endsAt).getTime() - now.getTime() > 300 * 86_400_000;
+    return `Until ${end.day} ${end.month}${late ? ` ${end.year}` : ""}`;
+  }
   const far = Math.abs(new Date(startsAt).getTime() - now.getTime()) > 300 * 86_400_000;
   const year = far ? ` ${end.year}` : "";
   if (start.year === end.year && start.month === end.month) {

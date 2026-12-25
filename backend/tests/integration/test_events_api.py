@@ -96,3 +96,12 @@ async def test_error_format(api):
 
 async def test_tags_are_seeded(api):
     assert len((await api.get("/tags")).json()) == 10
+
+
+async def test_a_long_contest_is_sorted_by_its_end(api, add):
+    now = datetime.now(UTC)
+    await add("Contest", starts_at=now - timedelta(days=90), ends_at=now + timedelta(days=90))
+    await add("Weekend", starts_at=now + timedelta(days=9))
+    await add("Closing", starts_at=now - timedelta(days=9), ends_at=now + timedelta(days=1))
+    items = (await api.get("/events")).json()["items"]
+    assert [e["title"] for e in items] == ["Closing", "Weekend", "Contest"]

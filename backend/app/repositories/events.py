@@ -1,7 +1,7 @@
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy import ColumnElement, and_, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dto.event import EventFilters
@@ -12,10 +12,19 @@ from app.services.collect.extract import parse_country
 NEW_FOR = timedelta(hours=48)
 
 
+def _today() -> datetime:
+    return datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+
+
 def _upcoming() -> ColumnElement[bool]:
     # Since midnight: an event without a time stays visible all day.
-    today = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-    return func.coalesce(Event.ends_at, Event.starts_at) >= today
+    return func.coalesce(Event.ends_at, Event.starts_at) >= _today()
+
+
+def _next_date() -> ColumnElement[datetime]:
+    """The start, or the end once under way: a contest open for months is not the next event."""
+    started = Event.starts_at < _today()
+    return case((started, func.coalesce(Event.ends_at, Event.starts_at)), else_=Event.starts_at)
 
 
 def _escape_like(text: str) -> str:
@@ -81,7 +90,7 @@ async def list_events(session: AsyncSession, f: EventFilters) -> tuple[list[Even
     rows = await session.scalars(
         select(Event)
         .where(*where)
-        .order_by(Event.starts_at.asc().nulls_last(), Event.id)
+        .order_by(_next_date().asc().nulls_last(), Event.id)
         .offset((f.page - 1) * f.page_size)
         .limit(f.page_size)
     )
