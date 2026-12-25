@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LINKS } from "./Header";
 import { Button, Column } from "./ui";
+import { AccountLink } from "./UserMenu";
 
 function MissingPiece({ className }: { className: string }) {
   return (
@@ -31,7 +32,7 @@ export function Footer() {
         </Button>
         <MissingPiece className="mt-10 -ml-4 h-auto w-[calc(100%+2rem)] max-w-none wide:hidden" />
         <nav aria-label="Footer" className="mt-10 flex flex-wrap gap-x-8 font-medium wide:mt-auto">
-          {[...LINKS, { href: "/login", name: "Login" }].map((link) => (
+          {LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
@@ -40,7 +41,20 @@ export function Footer() {
               {link.name}
             </Link>
           ))}
+          <AccountLink className="py-2.5 underline-offset-4 hover:underline" />
         </nav>
+        <p className="mt-4 text-[13px] text-white/70">
+          Maps: Natural Earth. Cities:{" "}
+          <a
+            href="https://www.geonames.org/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-4"
+          >
+            GeoNames
+          </a>
+          , CC BY 4.0.
+        </p>
       </Column>
     </footer>
   );

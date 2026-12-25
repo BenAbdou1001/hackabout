@@ -35,10 +35,36 @@ export function Button({
   );
 }
 
+/** Same look, for an action instead of an address. */
+export function ActionButton({
+  look = "primary",
+  className = "",
+  busy = false,
+  ...button
+}: React.ComponentProps<"button"> & { look?: keyof typeof STYLES; busy?: boolean }) {
+  return (
+    <button
+      type="button"
+      {...button}
+      disabled={busy || button.disabled}
+      aria-busy={busy || undefined}
+      className={`${BASE} ${STYLES[look]} disabled:cursor-default disabled:opacity-60 ${className}`}
+    />
+  );
+}
+
 /** Content column: 1344px wide at most, with the side margins of the design. */
 export function Column({ className = "", children }: { className?: string; children: React.ReactNode }) {
   return (
     <div className={`mx-auto w-full max-w-[1440px] px-4 md:px-6 xl:px-12 ${className}`}>{children}</div>
+  );
+}
+
+export function PageTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <h1 className="font-display text-[40px] leading-[1.02] font-bold tracking-[-0.02em] break-words md:text-[72px]">
+      {children}
+    </h1>
   );
 }
 

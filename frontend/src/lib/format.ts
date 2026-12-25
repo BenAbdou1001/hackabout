@@ -1,7 +1,7 @@
 import { getCountry } from "countries-and-timezones";
 import type { ApiEvent, EventView } from "./types";
 
-const TYPES: Record<string, string> = {
+export const TYPES: Record<string, string> = {
   hackathon: "Hackathon",
   conference: "Conference",
   meetup: "Meetup",
@@ -23,27 +23,33 @@ const CENTRAL_ZONES: Record<string, string> = {
   ID: "Asia/Jakarta",
 };
 
+/** Time zones of a country, the most useful one first. */
+export function zonesOf(countryCode: string | null): string[] {
+  const zones = (countryCode && getCountry(countryCode)?.timezones) || [];
+  const central = countryCode ? CENTRAL_ZONES[countryCode] : undefined;
+  return central ? [central, ...zones.filter((z) => z !== central)] : [...zones];
+}
+
+/** Midnight UTC means the source gave a day without a time. */
+export const isDayOnly = (iso: string) => new Date(iso).getTime() % 86_400_000 === 0;
+
 type Day = { year: number; month: string; day: number; weekday: string };
 
-function toDay(iso: string, countryCode: string | null): Day {
+function toDay(iso: string, countryCode: string | null, long = false): Day {
   const date = new Date(iso);
-  // Midnight UTC means the source gave a day without a time: never shift it.
-  const dayOnly = date.getTime() % 86_400_000 === 0;
-  const zone =
-    dayOnly || !countryCode
-      ? "UTC"
-      : (CENTRAL_ZONES[countryCode] ?? getCountry(countryCode)?.timezones[0] ?? "UTC");
+  // Never shift a day without a time.
+  const zone = isDayOnly(iso) ? "UTC" : (zonesOf(countryCode)[0] ?? "UTC");
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: zone,
     weekday: "short",
     day: "numeric",
-    month: "short",
+    month: long ? "long" : "short",
     year: "numeric",
   }).formatToParts(date);
   const read = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return {
     year: Number(read("year")),
-    month: read("month").slice(0, 3),
+    month: long ? read("month") : read("month").slice(0, 3),
     day: Number(read("day")),
     weekday: read("weekday"),
   };
@@ -68,6 +74,43 @@ export function formatDates(
       : `${start.day}–${end.day} ${start.month}${year}`;
   }
   return `${start.day} ${start.month}–${end.day} ${end.month}${year}`;
+}
+
+/** "14 Jan", "26–28 Jan": rows of a country, where the date replaces the map piece. */
+export function formatDays(...args: Parameters<typeof formatDates>): string {
+  return formatDates(...args).replace(/^[A-Z][a-z]{2} (?=\d)/, "");
+}
+
+/** "27–30 January 2027", with the time when we are sure of it. */
+export function formatLongDates(
+  startsAt: string | null,
+  endsAt: string | null,
+  countryCode: string | null,
+): string {
+  if (!startsAt) return "Not specified";
+  const start = toDay(startsAt, countryCode, true);
+  const end = endsAt && endsAt >= startsAt ? toDay(endsAt, countryCode, true) : start;
+  const last = `${end.day} ${end.month} ${end.year}`;
+  if (start.year !== end.year) return `${start.day} ${start.month} ${start.year} – ${last}`;
+  if (start.month !== end.month) return `${start.day} ${start.month} – ${last}`;
+  return start.day === end.day ? last : `${start.day}–${last}`;
+}
+
+/** Only where the country has a single time zone: anywhere else we would be guessing. */
+export function formatTime(startsAt: string | null, countryCode: string | null): string | null {
+  const zones = zonesOf(countryCode);
+  if (!startsAt || isDayOnly(startsAt) || zones.length !== 1) return null;
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: zones[0],
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(startsAt));
+}
+
+export function isOver(event: Pick<ApiEvent, "starts_at" | "ends_at">, now = new Date()): boolean {
+  const { starts_at: start, ends_at: end } = event;
+  const last = end && start && end >= start ? end : start;
+  return last !== null && new Date(last).getTime() < new Date(now).setUTCHours(0, 0, 0, 0);
 }
 
 export function formatPrice(event: Pick<ApiEvent, "is_free" | "price" | "currency">): string {
@@ -108,6 +151,7 @@ export function toView(event: ApiEvent, now = new Date()): EventView {
   const cancelled = event.status === "cancelled";
   const type = TYPES[event.type] ?? "Event";
   const where = formatPlace(event);
+  const over = isOver(event, now);
   const price =
     event.status === "to_confirm"
       ? "To confirm, check the official site"
@@ -121,11 +165,12 @@ export function toView(event: ApiEvent, now = new Date()): EventView {
     online,
     cancelled,
     dates: formatDates(event.starts_at, event.ends_at, event.country?.code ?? null, now),
+    days: formatDays(event.starts_at, event.ends_at, event.country?.code ?? null, now),
     what: where.startsWith("in ") ? `${type} ${where}` : `${type}, ${where}`,
     where: event.city ?? (online ? "Online" : (event.country?.name ?? "Place not specified")),
     audience: formatAudience(event),
     price,
-    registerUrl: cancelled ? null : (event.registration_url ?? event.source_url),
+    registerUrl: cancelled || over ? null : (event.registration_url ?? event.source_url),
   };
 }
 

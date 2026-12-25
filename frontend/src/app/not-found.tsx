@@ -15,8 +15,8 @@ export default function NotFound() {
             Nothing at this address
           </h1>
           <p className="mt-4 max-w-[60ch] text-lg text-soft">
-            This page does not exist, or is not open yet. The map has every country with its upcoming
-            events.
+            This page does not exist, or the event was removed. The map has every country with its
+            upcoming events.
           </p>
           <Button href="/#map" className="mt-8">
             Go to the map

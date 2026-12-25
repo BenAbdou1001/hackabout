@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from app.dto.collect import ExtractedEvent
 from app.models import EventFormat, EventType
 from app.services.collect.classify import guess_tags, guess_type
 from app.services.collect.extract import events_from_html, events_from_ics, links_from_html
@@ -116,3 +117,11 @@ def test_types(title, expected):
 
 def test_tags_need_whole_words():
     assert guess_tags("Email et mairie", "Cocktail") == []
+
+
+def test_an_end_before_the_start_is_ignored():
+    start = datetime(2027, 3, 23, 9, tzinfo=UTC)
+    event = ExtractedEvent(
+        key="a", page_url="", title="A", starts_at=start, ends_at=start.replace(year=2026)
+    )
+    assert event.starts_at == start and event.ends_at is None

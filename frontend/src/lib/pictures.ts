@@ -1,6 +1,7 @@
 import "server-only";
 import regions from "@/data/regions.json";
-import { drawWindow, viewOf } from "./geo";
+import world from "@/data/world.json";
+import { drawWindow, silhouette, viewOf, worldSilhouette } from "./geo";
 import type { RegionId } from "./regions";
 import { tone } from "./tones";
 
@@ -55,6 +56,30 @@ export function windowPicture(
     ? `<path d="${picked.d}" fill="${PICKED}" style="transform-box:fill-box;transform-origin:center;transform:translateY(${-rise}px) scale(1.05);filter:drop-shadow(0 ${rise * 1.3}px ${rise}px rgb(10 20 16/.4))"/>`
     : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="${night ? "#141615" : SEA}"/>${shadow}<g stroke="${seam}" stroke-width="1.5" stroke-linejoin="round">${pieces}</g>${lifted}</svg>`;
+}
+
+const PIECE = 104;
+
+/** The piece of a country, black in lists and with its tone among other countries. */
+export function piecePicture(code: string, counts?: Counts): string | null {
+  if (code !== "WORLD" && !/^[A-Z]{2}$/.test(code)) return null;
+  // Some territories have no shape of their own on the map, such as Réunion.
+  const d = (code !== "WORLD" && silhouette(code, PIECE)) || worldSilhouette(PIECE);
+  const shadow = counts
+    ? `<path d="${d}" transform="translate(0 1.5)" fill="${SHADOW}" fill-opacity=".18" stroke="${SHADOW}" stroke-opacity=".18"/>`
+    : "";
+  const look = counts
+    ? `fill="${tone(counts.get(code) ?? 0)}" stroke="${SEAM}" stroke-width=".8" stroke-linejoin="round"`
+    : 'fill="#0a0a0a"';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${counts ? "-2 -2 108 108" : `0 0 ${PIECE} ${PIECE}`}">${shadow}<path d="${d}" ${look}/></svg>`;
+}
+
+/** The whole flat map, for online events. */
+export function worldPicture(counts: Counts): string {
+  const pieces = world.countries
+    .map((c) => `<path d="${c.d}" fill="${tone(counts.get(c.code) ?? 0)}"/>`)
+    .join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${world.width} ${world.height}"><path d="${world.land}" transform="translate(0 2)" fill="${SHADOW}" fill-opacity=".18"/><path d="${world.land}" fill="${SEAM}"/>${pieces}</svg>`;
 }
 
 /** South America with one piece missing, lying next to the map. */

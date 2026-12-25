@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down logs ps migrate migration test lint check front map \
+.PHONY: help setup up down logs ps migrate migration test lint check front map cities \
         sources sources-import source-add source-set source-check pending show approve reject merge \
         changes change edit details events-import feature reports report-close poster link
 
@@ -34,6 +34,9 @@ front: ## Run the site alone, with live reload (stop its container first)
 
 map: ## Rebuild the map data from Natural Earth
 	cd frontend && uv run scripts/build_map.py
+
+cities: ## Rebuild the city coordinates from GeoNames
+	cd frontend && uv run scripts/build_cities.py
 
 migrate: ## Apply the migrations
 	cd backend && uv run alembic upgrade head

@@ -11,6 +11,7 @@ import {
   zoomAt,
 } from "@/components/map/world";
 import { drawWindow, silhouette, simplify, viewOf } from "./geo";
+import { piecePicture } from "./pictures";
 import { countEvents } from "./regions";
 import { tone, TONES } from "./tones";
 
@@ -77,9 +78,23 @@ describe("drawing", () => {
     expect(silhouette("ZZ", 104)).toBeNull();
   });
 
+  it("frames the main land of a country, with what is near", () => {
+    // Without Alaska, the United States fit between Florida and the Canadian border.
+    expect(viewOf("US", 100, 100)!.lat).toBeLessThan(40);
+    expect(viewOf("NO", 100, 100)!.lat).toBeLessThan(68);
+    expect(viewOf("MY", 100, 100)!.lon).toBeGreaterThan(105);
+    expect(viewOf("MY", 100, 100)!.lon).toBeLessThan(112);
+  });
+
   it("shows a country with its neighbors", () => {
     const codes = drawWindow(viewOf("DZ", 440, 196)!, 440, 196).map((s) => s.code);
     expect(codes).toEqual(expect.arrayContaining(["DZ", "TN", "MA"]));
+  });
+
+  it("draws a piece for every country code, even without a shape on the map", () => {
+    expect(piecePicture("DZ")).not.toBe(piecePicture("WORLD"));
+    expect(piecePicture("RE")).toBe(piecePicture("WORLD"));
+    expect(piecePicture("nope")).toBeNull();
   });
 
   it("keeps the corners when simplifying", () => {

@@ -39,6 +39,12 @@
   button {
     cursor: pointer;
   }
+  summary {
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
 }
 
 /* The picked piece: rises above the map, then goes back to its place. */
@@ -48,6 +54,10 @@
 }
 .piece-up {
   animation: piece-up 400ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+/* Heroes: the country rises when the page opens, a moment after the map. */
+.piece-late {
+  animation-delay: 250ms;
 }
 .piece-down {
   animation: piece-up 250ms ease-out reverse both;

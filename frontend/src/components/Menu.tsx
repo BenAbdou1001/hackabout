@@ -3,17 +3,23 @@
 import { Menu as MenuIcon, X } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
+import { useSession } from "./Session";
+import { ACCOUNT_LINKS, BellLink, useLogout } from "./UserMenu";
 
 export function Menu({ links }: { links: { href: string; name: string }[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const close = () => dialog.current?.close();
+  const { user } = useSession();
+  const logout = useLogout();
+  const all = [...links, ...(user ? ACCOUNT_LINKS : [{ href: "/login", name: "Login" }])];
   return (
-    <>
+    <div className="flex items-center gap-1 md:hidden">
+      {user && <BellLink />}
       <button
         type="button"
         aria-label="Open the menu"
         onClick={() => dialog.current?.showModal()}
-        className="-mr-2.5 grid size-11 place-items-center md:hidden"
+        className="-mr-2.5 grid size-11 place-items-center"
       >
         <MenuIcon size={24} strokeWidth={1.75} />
       </button>
@@ -33,7 +39,7 @@ export function Menu({ links }: { links: { href: string; name: string }[] }) {
             <X size={24} strokeWidth={1.75} />
           </button>
           <nav aria-label="Main" className="flex flex-col">
-            {links.map((link) => (
+            {all.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
@@ -43,9 +49,21 @@ export function Menu({ links }: { links: { href: string; name: string }[] }) {
                 {link.name}
               </Link>
             ))}
+            {user && (
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  void logout();
+                }}
+                className="px-3 py-2.5 text-left font-display text-2xl font-bold"
+              >
+                Log out
+              </button>
+            )}
           </nav>
         </div>
       </dialog>
-    </>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from pydantic import AwareDatetime, BaseModel, field_validator
+from pydantic import AwareDatetime, BaseModel, field_validator, model_validator
 
 from app.models.event import EventFormat, EventLevel, EventType
 
@@ -50,6 +50,13 @@ class ExtractedEvent(BaseModel):
     def only_web_links(cls, value: str | None) -> str | None:
         # These links are shown to users: never javascript: or data:.
         return value if value and value.lower().startswith(("http://", "https://")) else None
+
+    @model_validator(mode="after")
+    def drop_impossible_end(self) -> "ExtractedEvent":
+        # A typing mistake of the source: without it, the event would look already over.
+        if self.starts_at and self.ends_at and self.ends_at < self.starts_at:
+            self.ends_at = None
+        return self
 
     @field_validator("title", "city", "venue", "organizer_name", mode="after")
     @classmethod

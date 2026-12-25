@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, National_Park } from "next/font/google";
+import { SessionProvider } from "@/components/Session";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter" });
@@ -31,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
-        {children}
+        <SessionProvider>{children}</SessionProvider>
       </body>
     </html>
   );

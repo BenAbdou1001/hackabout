@@ -30,7 +30,19 @@ An empty field means "not specified": a date or a price is never made up.
 The site is in `frontend/` (Next.js, React, Tailwind CSS). Pages are rendered on the server, which reads
 the API and keeps its answers for 5 minutes. The maps are drawn from
 [Natural Earth](https://www.naturalearthdata.com/) (public domain) by `frontend/scripts/build_map.py`,
-without any map library. `make front` runs the site alone with live reload.
+without any map library. The pins on the cities come from [GeoNames](https://www.geonames.org/)
+(CC BY 4.0, `make cities`). `make front` runs the site alone with live reload.
+
+| Page | Address |
+| --- | --- |
+| Home, map of the world | `/` |
+| Every event, with filters | `/explore` |
+| Country, event, organizer | `/country/dz`, `/event/{slug}`, `/organizer/{id}` |
+| Accounts | `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, `/account` |
+| Personal space | `/bookmarks`, `/notifications`, `/my-events`, `/submit` |
+
+The browser only talks to the site: `/api/*` passes the requests of the account on to the API, so the
+API does not have to be public.
 
 The design is described in [docs/DESIGN-hack-globe.md](docs/DESIGN-hack-globe.md).
 

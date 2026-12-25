@@ -21,3 +21,15 @@ export function countEvents(region: RegionId, countries: CountryWithCount[]): nu
     )
     .reduce((sum, c) => sum + c.upcoming_events, 0);
 }
+
+export const PAGE_SIZE = 20;
+
+/** Name of the API region of a country, to put after "in". */
+export const REGION_NAMES: Record<string, string> = {
+  europe: "Europe",
+  americas: "the Americas",
+  asia: "Asia",
+  africa: "Africa",
+  middle_east: "the Middle East",
+  oceania: "Oceania",
+};

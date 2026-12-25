@@ -1,13 +1,24 @@
 import { getCountries } from "@/lib/api";
-import { footerPicture, isRegion, regionPicture, windowPicture } from "@/lib/pictures";
+import {
+  footerPicture,
+  isRegion,
+  piecePicture,
+  regionPicture,
+  windowPicture,
+  worldPicture,
+} from "@/lib/pictures";
 
 async function draw(kind: string, name: string, query: URLSearchParams): Promise<string | null> {
   if (kind === "footer") return footerPicture();
-  const known = kind === "region" ? isRegion(name) : kind === "window" && /^[A-Z]{2}$/.test(name);
+  if (kind === "piece" && !query.has("tone")) return piecePicture(name);
+  const known =
+    kind === "region" ? isRegion(name) : ["window", "piece", "world"].includes(kind);
   if (!known) return null;
   // Without the API the map is still useful, only without its tones.
   const countries = await getCountries().catch(() => []);
   const counts = new Map(countries.map((c) => [c.code, c.upcoming_events]));
+  if (kind === "world") return worldPicture(counts);
+  if (kind === "piece") return piecePicture(name, counts);
   if (isRegion(name)) return regionPicture(name, counts);
   return windowPicture(
     name,
@@ -17,7 +28,7 @@ async function draw(kind: string, name: string, query: URLSearchParams): Promise
   );
 }
 
-/** /map/region/europe, /map/window/DZ?size=large, /map/footer/americas */
+/** /map/region/europe, /map/window/DZ?size=large, /map/piece/DZ, /map/world/flat, /map/footer/americas */
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ kind: string; name: string }> },
