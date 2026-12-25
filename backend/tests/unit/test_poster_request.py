@@ -24,13 +24,14 @@ READING = dict.fromkeys(PosterReading.model_fields) | {
 
 @pytest.fixture
 def server(monkeypatch):
-    state = {"text": json.dumps(READING), "body": None, "code": 200}
+    state = {"text": json.dumps(READING), "body": None, "code": 200, "error": None, "calls": 0}
 
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):
             state["body"] = json.loads(self.rfile.read(int(self.headers["content-length"])))
+            state["calls"] += 1
             answer = json.dumps(
-                 {
+                 state["error"] or {
                     "id": "i1", "object": "interaction", "status": "completed",
                     "steps": [{"type": "model_output",
                                "content": [{"type": "text", "text": state["text"]}]}],
@@ -41,6 +42,8 @@ def server(monkeypatch):
             self.send_header("content-length", str(len(answer)))
             self.end_headers()
             self.wfile.write(answer)
+            if state["error"] and "retry in 0" in str(state["error"]):
+                state["code"], state["error"] = 200, None
 
         def log_message(self, *args):
             pass
@@ -56,6 +59,7 @@ def server(monkeypatch):
     )
     monkeypatch.setattr(settings, "GEMINI_API_KEY", "key")
     monkeypatch.setattr(poster, "_client", lambda: client)
+    monkeypatch.setattr(poster, "_closed_until", poster._closed_until)
     yield state
     httpd.shutdown()
 
@@ -91,3 +95,21 @@ async def test_cut_answer_is_an_error(server):
     server["text"] = '{"is_tech_event": tr'
     with pytest.raises(ServiceUnavailable):
         await poster.read_poster(b"\xff\xd8\xff", None, ["ai"])
+
+
+def _quota(delay: str) -> dict:
+    return {"error": {"code": 429, "message": f"Quota exceeded.\nPlease retry in {delay}."}}
+
+
+async def test_limit_per_minute_is_waited_for(server):
+    server["code"], server["error"] = 429, _quota("0.01s")
+    assert (await poster.read_text("page", [])).title == "CTF"
+    assert server["calls"] == 2
+
+
+async def test_spent_daily_quota_never_blocks(server):
+    server["code"], server["error"] = 429, _quota("7h4m54.2s")
+    for _ in range(2):
+        with pytest.raises(ServiceUnavailable, match="quota"):
+            await poster.read_text("page", [])
+    assert server["calls"] == 1

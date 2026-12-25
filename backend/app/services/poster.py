@@ -1,7 +1,9 @@
 """Read a poster or a text with a model, for events without structured data."""
 
+import asyncio
 import base64
-from datetime import UTC, datetime
+import re
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from functools import lru_cache
 from typing import Any
@@ -19,6 +21,10 @@ from app.models.event import EventFormat, EventLevel, EventType
 from app.services.collect.extract import clean_text, parse_country, parse_datetime
 
 MAX_TEXT = 100_000
+MAX_WAIT = 65  # seconds: the limit per minute is worth waiting for, the daily one is not
+RETRY_IN = re.compile(r"retry in (?:(\d+)h)?(?:(\d+)m)?([\d.]+)s")
+# When the daily quota is spent, nothing is sent before this time.
+_closed_until = datetime.min.replace(tzinfo=UTC)
 
 SYSTEM = """You read announcements of tech events (posters, captions, web pages), from all \
 over the world and in every language, Algerian Darja included. You fill in a record.
@@ -122,9 +128,32 @@ def _client() -> genai.Client:
     return genai.Client(
         api_key=settings.GEMINI_API_KEY,
         http_options=types.HttpOptions(
-            timeout=120_000, retry_options=types.HttpRetryOptions(attempts=3)
+            timeout=120_000,
+            # The client would sleep for hours when the daily quota is spent: see `_send`.
+            retry_options=types.HttpRetryOptions(attempts=1),
         ),
     )
+
+
+async def _send(**request: Any) -> Any:
+    """Send the request, waiting for the limit per minute but never for the daily quota."""
+    global _closed_until
+    for attempt in range(3):
+        if datetime.now(UTC) < _closed_until:
+            break
+        try:
+            return await _client().aio.interactions.create(**request)
+        except gemini_errors.RateLimitError as exc:
+            if not (found := RETRY_IN.search(str(exc))):
+                break
+            hours, minutes, seconds = (float(part or 0) for part in found.groups())
+            wait = hours * 3600 + minutes * 60 + seconds
+            if wait > MAX_WAIT:
+                _closed_until = datetime.now(UTC) + timedelta(seconds=wait)
+                break
+            if attempt < 2:
+                await asyncio.sleep(wait)
+    raise ServiceUnavailable("Gemini quota reached, try again later")
 
 
 async def _ask(
@@ -137,7 +166,7 @@ async def _ask(
         f"Allowed tags: {', '.join(tag_slugs)}. Fill in the record."
     )
     try:
-        response = await _client().aio.interactions.create(
+        response = await _send(
             model=settings.EXTRACTION_MODEL,
             system_instruction=SYSTEM,
             input=[*content, {"type": "text", "text": context}],
@@ -148,8 +177,6 @@ async def _ask(
             },
             store=False,
         )
-    except gemini_errors.RateLimitError as exc:
-        raise ServiceUnavailable("Gemini quota reached, try again later") from exc
     except (gemini_errors.AuthenticationError, gemini_errors.PermissionDeniedError) as exc:
         raise ServiceUnavailable("Gemini key refused") from exc
     except gemini_errors.APIConnectionError as exc:

@@ -8,6 +8,7 @@ import json
 import signal
 import uuid
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from nats.aio.msg import Msg
 from nats.errors import TimeoutError as NatsTimeout
@@ -27,10 +28,11 @@ CONCURRENCY = 3
 ACK_WAIT = 60
 HEARTBEAT = 20
 MAX_DELIVER = 5
-# A visit published but never done is offered again after this delay.
 DETAILS_BATCH = 6
 DETAILS_EVERY = 60
+DETAILS_PER_DAY = 300  # the free quota is 500 readings: the rest is for the sources
 DETAILS_PAUSE = 1800  # quota reached or nothing left to complete
+# A visit published but never done is offered again after this delay.
 LEASE = timedelta(hours=1)
 
 
@@ -74,12 +76,20 @@ async def _scheduler() -> None:
 
 async def _complete_details() -> None:
     """A small batch per minute, to stay under the model's free limit."""
+    day, count = None, 0
     while settings.GEMINI_API_KEY:
+        # The quota starts again at midnight in California.
+        if day != (today := datetime.now(ZoneInfo("America/Los_Angeles")).date()):
+            day, count = today, 0
+        if count >= DETAILS_PER_DAY:
+            await asyncio.sleep(DETAILS_PAUSE)
+            continue
         try:
             done = await details.complete_batch(SessionLocal, DETAILS_BATCH)
         except Exception:
             logger.exception("Details interrupted")
             done = 0
+        count += done
         await asyncio.sleep(DETAILS_EVERY if done == DETAILS_BATCH else DETAILS_PAUSE)
 
 
