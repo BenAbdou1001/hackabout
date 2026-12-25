@@ -92,12 +92,14 @@ async def find_duplicate(
         same_city = len(cities) == 2 and cities[0] == cities[1]
         # "Alger" and "Algiers" look alike, "Lagos" and "Abuja" do not.
         far = len(cities) == 2 and SequenceMatcher(None, *cities).ratio() < 0.6
+        # One site for the same event in many cities: "Hack Lagos" is not "Hack Abuja".
+        editions = far and cities[0] in title and cities[1] in other
         both_online = data.format == event.format == EventFormat.ONLINE
         if _core(title) == _core(other) != "" and (same_city or both_online):
             return event, None
         # Same official site, same day and one title word in common.
         words = set(_without_year(title).split()) & set(_without_year(other).split())
-        if words and _same_page(data.registration_url, event.registration_url):
+        if words and not editions and _same_page(data.registration_url, event.registration_url):
             return event, None
         if rejected or far:
             continue
@@ -192,6 +194,24 @@ async def _update(
     return changed
 
 
+def _may_publish(source: Source, data: ExtractedEvent) -> bool:
+    # A poster read by a model always goes through a human.
+    return (
+        source.is_trusted
+        and source.kind != SourceKind.INSTAGRAM
+        and _is_complete(data)
+        and not data.cancelled
+    )
+
+
+def _complete_pending(event: Event, data: ExtractedEvent) -> None:
+    """A trusted source gives what was missing to a record that waited for it."""
+    for field, value in _columns(data).items():
+        if getattr(event, field) is None and value is not None:
+            setattr(event, field, value)
+    event.status = EventStatus.PUBLISHED
+
+
 async def ingest(
     session: AsyncSession,
     source: Source,
@@ -219,15 +239,14 @@ async def ingest(
         changed = True
         event, possible = await find_duplicate(session, data)
         if event is None:
-            # A poster read by a model always goes through a human.
-            publish = (
-                source.is_trusted
-                and source.kind != SourceKind.INSTAGRAM
-                and _is_complete(data)
-                and not possible
-                and not data.cancelled
-            )
+            publish = _may_publish(source, data) and not possible
             event = await create_event(session, data, publish=publish, duplicate_of=possible)
+        elif (
+            event.status == EventStatus.PENDING
+            and event.possible_duplicate_of is None
+            and _may_publish(source, data)
+        ):
+            _complete_pending(event, data)
         link = EventLink(
             event=event,
             source_id=source.id,

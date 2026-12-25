@@ -5,10 +5,12 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from app.dto.collect import ExtractedEvent
 from app.models import Event, EventStatus
 from app.services import details
 from app.services.collect import hackathons
 from app.services.collect.places import locate, mentioned_country
+from app.services.imports import import_events
 from tests.integration.conftest import when
 from tests.integration.test_world import server, world  # noqa: F401
 
@@ -166,10 +168,20 @@ async def test_yats_list_keeps_only_what_may_be_reused(world, visit, rows):  # n
         entry("Luma Hack", "https://luma.com/x"),
         entry("Best Films", "https://films.test/"),
         entry("Bad Hack", "javascript:alert(1)"),
+        entry("Owl Hacks (a student hackathon in Houston)", "https://www.hack.test/", city="?"),
     ]
     await visit(await world(YAT, "opendata"), server({YAT: {"hackathons": items}}))
     events = {e.title: e for e in await rows(Event)}
-    assert set(events) == {"Maple Hack", "Cloud Hack", "Opened Hack", "Boston Hack"}
+    assert set(events) == {"Maple Hack", "Cloud Hack", "Opened Hack", "Boston Hack", "Owl Hacks"}
+    assert events["Owl Hacks"].status == EventStatus.PENDING
+
+    # A trusted source that knows the place completes and publishes the waiting record.
+    root = "https://findhackathons.com/hackathons/owl"
+    sentence = f"Owl Hacks {DAY.year} runs {DAY:%b} {DAY.day}, {DAY.year}."
+    owl_page = find_page("Owl Hacks", "Houston, TX", sentence)
+    await visit(await world(FIND, "opendata"), server({FIND: f"<loc>{root}</loc>", root: owl_page}))
+    [owl] = [e for e in await rows(Event) if e.title.startswith("Owl")]
+    assert (owl.status, owl.country_code, owl.city) == (EventStatus.PUBLISHED, "US", "Houston")
     maple = events["Maple Hack"]
     assert (maple.country_code, maple.city, maple.prizes) == ("CA", "Toronto", None)
     # Its rule: link to its own page.
@@ -228,3 +240,16 @@ def test_locate(text, likely, sure, found):
 def test_mentioned_country():
     assert mentioned_country("A hackathon in Patiala, India") == "IN"
     assert mentioned_country("From India to Japan") is None
+
+
+async def test_one_site_for_several_cities(session, rows):
+    def hub(city: str, title: str) -> ExtractedEvent:
+        url = "https://hub.test/hackathon"
+        return ExtractedEvent(
+            key=url, page_url=url, registration_url=url, title=title, type="hackathon",
+            starts_at=DAY, country_code="NG", city=city,
+        )  # fmt: skip
+
+    lagos, ogun = hub("Lagos", "Health Hack Lagos"), hub("Ogun", "Health Hack Ogun")
+    assert await import_events(session, [lagos, ogun]) == (2, 0)
+    assert await import_events(session, [lagos, hub("Ikeja", "Health Hack")]) == (0, 2)

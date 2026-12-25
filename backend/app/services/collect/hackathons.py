@@ -363,6 +363,8 @@ def _english(value: Any) -> str | None:
 
 def _yat_event(item: dict[str, Any]) -> ExtractedEvent | None:
     title = _english(item.get("title_en")) or clean_text(item.get("title"))
+    # "BoilerMake XIV (Purdue University student hackathon, West Lafayette, 36 hours)"
+    title = re.sub(r"(?<=\S)\s*\([^()]{15,}\)$", "", title or "")
     url, link = str(item.get("url") or ""), str(item.get("link") or "").split("?")[0]
     host = (urlsplit(url).hostname or "").lower()
     if (
