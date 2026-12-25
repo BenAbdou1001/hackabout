@@ -5,12 +5,14 @@
 - Opendata.ch (Switzerland): schema.org pages
 - Hackathons UK: student hackathons of the United Kingdom
 - Yat's List (worldwide): reuse allowed with its name and a link to its page
+- OpenHackathons (worldwide): https://github.com/iamaanahmad/OpenHackathons, MIT license
+- hackathon.be (Belgium): the calendar it offers for subscription
 """
 
 import hashlib
 import json
 import re
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
 from typing import Any
@@ -26,6 +28,7 @@ from app.services.collect.classify import guess_tags, guess_type
 from app.services.collect.extract import (
     clean_text,
     events_from_html,
+    events_from_ics,
     parse_country,
     parse_datetime,
 )
@@ -470,7 +473,79 @@ def _uk_events(url: str, text: str) -> list[ExtractedEvent]:
     return events
 
 
+# --- OpenHackathons
+
+
+def _open_event(item: dict[str, Any]) -> ExtractedEvent | None:
+    title, url = clean_text(item.get("name")), str(item.get("official_url") or "")
+    host = (urlsplit(url).hostname or "").lower()
+    if (
+        not title
+        or not url.startswith("https://")
+        or item.get("verification_status") != "verified"
+        or is_closed(url)
+        or SKIPPED_SITES.search(host)
+    ):
+        return None
+    mode = str(item.get("mode"))
+    kind = {"offline": EventFormat.ONSITE, "hybrid": EventFormat.HYBRID}.get(
+        mode, EventFormat.ONLINE if mode == "online" else None
+    )
+    online = kind == EventFormat.ONLINE
+    summary, prize = clean_text(item.get("description")), item.get("prize") or {}
+    return ExtractedEvent(
+        key=f"openhackathons:{item['id']}",
+        page_url=url,
+        registration_url=url,
+        title=title,
+        description=_short(summary),
+        type=_type(title),
+        starts_at=parse_datetime(item.get("start_date"), "UTC"),
+        ends_at=parse_datetime(item.get("end_date"), "UTC"),
+        registration_deadline=parse_datetime(item.get("deadline"), "UTC"),
+        format=kind,
+        country_code=None if online else parse_country(item.get("country")),
+        city=None if online else clean_text(item.get("city")),
+        is_free=True if item.get("fee") == "Free" else None,
+        eligibility=clean_text(item.get("eligibility")),
+        prizes=clean_text(prize.get("label")),
+        organizer_name=clean_text(item.get("organizer")),
+        tags=guess_tags(title, f"{summary} {' '.join(map(str, item.get('technologies') or []))}"),
+    )
+
+
+# --- hackathon.be
+
+
+def _belgian_events(url: str, text: str) -> list[ExtractedEvent]:
+    events = events_from_ics(text, url, "UTC")  # whole days
+    for event in events:
+        place = event.venue or ""
+        event.type = _type(event.title)
+        if place.lower() == "online":
+            event.format, event.venue = EventFormat.ONLINE, None
+            continue
+        # "Het Bos, Ankerrui 5-7, Antwerp"
+        event.format, event.country_code = EventFormat.ONSITE, "BE"
+        event.city = locate(place.rsplit(",", 1)[-1], ("BE",), "BE")[1]
+        event.venue = clean_text(place.split(",")[0]) if "," in place else None
+    return events
+
+
 # ---
+
+
+def _items(events: Iterable[ExtractedEvent | None]) -> list[ExtractedEvent]:
+    return [event for event in events if event]
+
+
+# Everything in a single file or page.
+SINGLE_PAGES: dict[str, Callable[[str, str], list[ExtractedEvent]]] = {
+    "yatslist.com": lambda _, text: _items(map(_yat_event, json.loads(text)["hackathons"])),
+    "www.hackathons.org.uk": _uk_events,
+    "raw.githubusercontent.com": lambda _, text: _items(map(_open_event, json.loads(text))),
+    "hackathon.be": _belgian_events,
+}
 
 
 @dataclass
@@ -484,7 +559,7 @@ LISTINGS = {
     "findhackathons.com": Listing(_find_list, _find_event),
     "opendata.ch": Listing(_swiss_list, _swiss_event),
 }
-HOSTS = (*LISTINGS, "yatslist.com", "www.hackathons.org.uk")
+HOSTS = (*LISTINGS, *SINGLE_PAGES)
 BAD_DATA = (ValueError, KeyError, TypeError, AttributeError)
 
 
@@ -495,12 +570,11 @@ def handles(url: str) -> bool:
 async def read_list(url: str, seen: set[str], fetcher: Fetcher) -> Reading:
     host = urlsplit(url).hostname or ""
     try:
-        if host == "yatslist.com":
-            items = json.loads((await fetcher.get(url)).text)["hackathons"]
-            return Reading(events=[e for item in items if (e := _yat_event(item))])
-        if host == "www.hackathons.org.uk":
+        if read := SINGLE_PAGES.get(host):
             page = await fetcher.get(url)
-            return Reading(events=_uk_events(page.url, page.text))
+            if page.gone:
+                raise FetchError(f"Page not found: {url}")
+            return Reading(events=read(page.url, page.text))
         pages = await LISTINGS[host].list_pages(url, fetcher)
     except BAD_DATA as exc:
         raise FetchError(f"Unexpected data on {url}") from exc

@@ -4,7 +4,7 @@ import html as html_entities
 import json
 import re
 from collections.abc import Iterator
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any
 from urllib.parse import urldefrag, urljoin, urlsplit
@@ -223,6 +223,9 @@ def events_from_ics(content: str, page_url: str, timezone: str) -> list[Extracte
         description = clean_text(str(item.get("description", "")))
         url = _first_url(str(item.get("url", "")), page_url)
         start, end = item.get("dtstart"), item.get("dtend")
+        last = end.dt if end else None
+        if start and last and not isinstance(last, datetime) and last > start.dt:
+            last -= timedelta(days=1)  # a calendar gives the day after the last one
         events[uid] = ExtractedEvent(
             key=uid,
             page_url=url or page_url,
@@ -230,7 +233,7 @@ def events_from_ics(content: str, page_url: str, timezone: str) -> list[Extracte
             description=description,
             type=guess_type(title, description),
             starts_at=parse_datetime(start.dt, timezone) if start else None,
-            ends_at=parse_datetime(end.dt, timezone) if end else None,
+            ends_at=parse_datetime(last, timezone),
             venue=clean_text(str(item.get("location", ""))),
             registration_url=url,
             cancelled=str(item.get("status", "")).upper() == "CANCELLED",

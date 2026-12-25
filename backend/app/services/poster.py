@@ -21,6 +21,7 @@ from app.models.event import EventFormat, EventLevel, EventType
 from app.services.collect.extract import clean_text, parse_country, parse_datetime
 
 MAX_TEXT = 100_000
+QUOTA_REACHED = "Gemini quota reached, try again later"
 MAX_WAIT = 65  # seconds: the limit per minute is worth waiting for, the daily one is not
 RETRY_IN = re.compile(r"retry in (?:(\d+)h)?(?:(\d+)m)?([\d.]+)s")
 # When the daily quota is spent, nothing is sent before this time.
@@ -153,7 +154,7 @@ async def _send(**request: Any) -> Any:
                 break
             if attempt < 2:
                 await asyncio.sleep(wait)
-    raise ServiceUnavailable("Gemini quota reached, try again later")
+    raise ServiceUnavailable(QUOTA_REACHED)
 
 
 async def _ask(

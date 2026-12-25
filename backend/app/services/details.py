@@ -11,7 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.dto.collect import ExtractedEvent
 from app.exceptions import BadRequest, ServiceUnavailable
 from app.logger import logger
-from app.models import Event, EventStatus, Tag
+from app.models import Event, EventStatus, Source, SourceKind, Tag
+from app.models.event import EventType
 from app.services import poster
 from app.services.collect.fetcher import Fetcher, FetchError
 from app.services.collect.site import is_closed, read_site
@@ -26,6 +27,16 @@ PRICE = ("is_free", "price", "currency")
 # Prices are often announced later: come back.
 RETRY_AFTER = timedelta(days=21)
 SAME_EDITION = timedelta(days=2)
+
+
+async def sites_waiting(session: AsyncSession) -> bool:
+    """Official sites not read for lack of quota: a missing event matters more than a price."""
+    waiting = select(Source.id).where(
+        Source.is_active,
+        Source.kind == SourceKind.PAGE,
+        Source.last_error == poster.QUOTA_REACHED,
+    )
+    return await session.scalar(waiting.limit(1)) is not None
 
 
 async def next_events(session: AsyncSession, limit: int) -> list[Event]:
@@ -45,8 +56,10 @@ async def next_events(session: AsyncSession, limit: int) -> list[Event]:
                 and_(Event.is_free.is_(None), Event.details_checked_at < now - RETRY_AFTER),
             ),
         )
-        # Emptiest records first, then the closest ones.
-        .order_by(Event.description.is_not(None), Event.starts_at)
+        # Hackathons first, then the emptiest records, then the closest ones.
+        .order_by(
+            Event.type != EventType.HACKATHON, Event.description.is_not(None), Event.starts_at
+        )
         .limit(limit)
     )
     return list(rows)

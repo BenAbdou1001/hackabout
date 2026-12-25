@@ -372,3 +372,12 @@ async def test_country_page(api, published, session):
     for region, total in (("mena", 3), ("africa", 3), ("middle_east", 0)):
         found = (await api.get("/events", params={"region": region})).json()
         assert found["total"] == total
+
+
+async def test_official_sites_come_before_details(make_source, session):
+    assert not await details.sites_waiting(session)
+    source = await make_source(SITE, kind="page", follow_links=None)
+    source = await session.merge(source)
+    source.last_error = poster.QUOTA_REACHED
+    await session.commit()
+    assert await details.sites_waiting(session)

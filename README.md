@@ -94,15 +94,17 @@ Lists of hackathons (`backend/app/services/collect/hackathons.py`):
 | [FindHackathons](https://findhackathons.com/) | universities of the United States and Canada | confirmed dates only, never the estimated ones |
 | [Hackathons UK](https://www.hackathons.org.uk/) | British universities | one page |
 | [Opendata.ch](https://opendata.ch/hackathons/) | Switzerland | schema.org pages |
+| [OpenHackathons](https://github.com/iamaanahmad/OpenHackathons) | worldwide | JSON file under the MIT license, verified entries only |
+| [hackathon.be](https://hackathon.be/) | Belgium | the calendar it offers for subscription |
 
 A hackathon leaves these lists when its registration closes: the event stays published.
 Devpost, MLH, Luma, Devfolio, TAIKAI, HackerEarth, Hackathon Hub, DoraHacks and others refuse reuse
-in their terms or robots.txt: their pages are never read, and what Yat's List takes from them is skipped.
+in their terms or robots.txt: their pages are never read, and what the other lists take from them is skipped.
 City names are matched to countries with `backend/app/data/cities.json` (GeoNames, CC BY 4.0), written
 by `frontend/scripts/build_cities.py`.
 
 The worker then visits the official site of each published event to complete the price, the place and
-who can attend. It only fills in empty fields, and only if the site is about the same edition.
+who can attend, hackathons first, and only once every official site had its turn with Gemini. It only fills in empty fields, and only if the site is about the same edition.
 `ai_fields` lists the fields read by the model.
 
 Sites whose terms refuse content reuse (Luma, MLH, Meetup, Devpost...) are never read: an event

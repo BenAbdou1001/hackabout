@@ -85,7 +85,9 @@ async def _complete_details() -> None:
             await asyncio.sleep(DETAILS_PAUSE)
             continue
         try:
-            done = await details.complete_batch(SessionLocal, DETAILS_BATCH)
+            async with SessionLocal() as session:
+                waiting = await details.sites_waiting(session)
+            done = 0 if waiting else await details.complete_batch(SessionLocal, DETAILS_BATCH)
         except Exception:
             logger.exception("Details interrupted")
             done = 0

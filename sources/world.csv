@@ -9,3 +9,5 @@ Yat's List,https://yatslist.com/hackathons.json,opendata,UTC,true
 FindHackathons,https://findhackathons.com/sitemap.xml,opendata,UTC,true
 Hackathons UK,https://www.hackathons.org.uk/events/,opendata,UTC,true
 Opendata.ch,https://opendata.ch/hackathons/,opendata,UTC,true
+OpenHackathons,https://raw.githubusercontent.com/iamaanahmad/OpenHackathons/main/data/events.json,opendata,UTC,true
+hackathon.be,https://hackathon.be/calendar.ics,opendata,UTC,true

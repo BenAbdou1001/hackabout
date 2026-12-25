@@ -269,3 +269,40 @@ async def test_one_site_for_several_cities(session, rows):
 )
 def test_unstop_type(title, details, kind):
     assert hackathons._unstop_type(title, details) == kind
+
+
+async def test_open_hackathons_and_belgium(world, visit, rows):  # noqa: F811
+    def item(name: str, **fields) -> dict:
+        return {
+            "id": name.lower(), "name": name, "official_url": f"https://{name.lower()}.test/",
+            "start_date": DAY.date().isoformat(), "end_date": DAY.date().isoformat(),
+            "deadline": when(30), "mode": "offline", "country": "Senegal", "city": "Dakar",
+            "fee": "Free", "prize": {"label": "$500"}, "verification_status": "verified",
+        } | fields  # fmt: skip
+
+    files = "https://raw.githubusercontent.com/iamaanahmad/OpenHackathons/main/data/events.json"
+    items = [
+        item("Teranga"),
+        item("Remote", mode="online"),
+        item("Doubtful", verification_status="unverified"),
+        item("Copied", official_url="https://copied.devpost.com/"),
+        item("Indian", official_url="https://api.unstop.com/hackathons/x"),
+    ]
+    belgium = "https://hackathon.be/calendar.ics"
+    last = DAY + timedelta(days=2)
+    calendar = (
+        "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:gent\r\nSUMMARY:Gent Game Jam\r\n"
+        f"DTSTART;VALUE=DATE:{DAY:%Y%m%d}\r\nDTEND;VALUE=DATE:{last:%Y%m%d}\r\n"
+        "LOCATION:Game Nest\\, Main street 48A\\, Ghent\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+    )
+    await visit(await world(files, "opendata"), server({files: items}))
+    await visit(await world(belgium, "opendata"), server({belgium: calendar}))
+    events = {e.title: e for e in await rows(Event)}
+    assert set(events) == {"Teranga", "Remote", "Gent Game Jam"}
+    teranga, gent = events["Teranga"], events["Gent Game Jam"]
+    assert (teranga.country_code, teranga.city, teranga.prizes) == ("SN", "Dakar", "$500")
+    assert (teranga.type, teranga.status) == ("hackathon", EventStatus.PUBLISHED)
+    assert (events["Remote"].format, events["Remote"].country_code) == ("online", None)
+    assert (gent.country_code, gent.city, gent.venue) == ("BE", "Ghent", "Game Nest")
+    # The end of a calendar entry is the day after its last day.
+    assert gent.ends_at - gent.starts_at == timedelta(days=1)
