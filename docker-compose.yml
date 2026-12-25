@@ -76,7 +76,7 @@ services:
     ports:
       - "127.0.0.1:3010:3000"
     healthcheck:
-      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/icon.svg"]
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/icon.png"]
       interval: 5s
       timeout: 4s
       retries: 20
