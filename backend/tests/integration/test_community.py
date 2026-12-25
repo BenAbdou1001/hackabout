@@ -108,6 +108,20 @@ async def test_submission_waits_for_moderation(api, submitted, club):
     assert (await api.get("/events")).json()["total"] == 0
 
 
+async def test_next_events_of_an_accepted_organizer_appear_at_once(api, session, published):
+    later = {"title": "Robotics night", "starts_at": (SOON + timedelta(days=9)).isoformat()}
+    second = (await api.post("/me/events", json=SUBMISSION | later)).json()
+    assert second["status"] == "published"
+    titles = {e["title"] for e in (await api.get("/events")).json()["items"]}
+    assert titles == {"Club hackathon", "Robotics night"}
+    # The same event again is still checked by hand.
+    assert (await api.post("/me/events", json=SUBMISSION | later)).json()["status"] == "pending"
+    await admin.moderate_event(session, uuid.UUID(published["id"]), False)
+    await admin.moderate_event(session, uuid.UUID(second["id"]), False)
+    other = SUBMISSION | {"title": "Linux party", "starts_at": (SOON + timedelta(30)).isoformat()}
+    assert (await api.post("/me/events", json=other)).json()["status"] == "pending"
+
+
 async def test_submission_needs_a_profile(api, login):
     await login("amina")
     assert (await api.post("/me/events", json=SUBMISSION)).status_code == 403

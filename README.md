@@ -176,6 +176,9 @@ make poster file=poster.jpg source=https://...
 make link url=https://...
 ```
 
+The first event of an organizer waits for `make approve`. Once one is accepted, the next ones are published at once,
+except possible duplicates.
+
 `follow` is for a page that lists events: it says which links to follow.
 
 `make link` reads the structured data of the page; the model is only used when there is none.

@@ -107,3 +107,25 @@
     --grow: 1 !important;
   }
 }
+
+/* The logo: 40 pictures of one turn of the globe, loaded on the first hover only. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .logo:hover .logo-spin {
+    background: url("/brand/spin.webp") 0 0 / 4000% 100%;
+    animation: logo-spin 2.8s steps(40, jump-none) infinite;
+  }
+  /* The still globe leaves only once the turning one is there. */
+  .logo:hover .logo-mark {
+    animation: logo-hide 0s 0.35s forwards;
+  }
+}
+@keyframes logo-spin {
+  to {
+    background-position-x: 100%;
+  }
+}
+@keyframes logo-hide {
+  to {
+    opacity: 0;
+  }
+}

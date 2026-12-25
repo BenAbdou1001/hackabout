@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Schibsted_Grotesk } from "next/font/google";
 import { SessionProvider } from "@/components/Session";
+import { SITE_NAME } from "@/lib/brand";
 import "./globals.css";
 
 const schibsted = Schibsted_Grotesk({
@@ -13,9 +14,9 @@ const description =
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL ?? "http://localhost:3010"),
-  title: { default: "HackGlobe, tech events around the world", template: "%s | HackGlobe" },
+  title: { default: `${SITE_NAME}, tech events around the world`, template: `%s | ${SITE_NAME}` },
   description,
-  openGraph: { siteName: "HackGlobe", type: "website", description },
+  openGraph: { siteName: SITE_NAME, type: "website", description },
 };
 
 export const viewport: Viewport = { themeColor: "#dde2e0" };

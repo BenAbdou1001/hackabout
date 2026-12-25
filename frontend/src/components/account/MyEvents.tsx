@@ -12,7 +12,7 @@ import { Load, Private } from "./Private";
 import { useForm } from "./useForm";
 
 const STATUS: Record<string, string> = {
-  pending: "Waiting for our check",
+  pending: "Not on the site yet: waiting for our check",
   published: "Published",
   rejected: "Not accepted",
   to_confirm: "To confirm",

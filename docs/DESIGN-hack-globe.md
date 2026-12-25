@@ -87,7 +87,7 @@ Both are open source and available on Google Fonts. Serve them from our own doma
 | `--text-body`    | Schibsted Grotesk | 15px | 400    | 1.6         | 0              | Body text, metadata            |
 | `--text-strong`  | Schibsted Grotesk | 15px | 600    | 1.6         | 0              | Dates, prices                  |
 | `--text-sm`      | Schibsted Grotesk | 13px | 400    | 1.5         | 0              | Map legend, notes              |
-| `--text-map`     | Schibsted Grotesk | 12px | 600    | 1.25        | 0              | Country names on the map (count in 400) |
+| `--text-map`     | Schibsted Grotesk | 12px | 600    | 1.25        | 0              | Country names on the map |
 
 Sentence case everywhere. No uppercase labels.
 
@@ -146,7 +146,7 @@ The centerpiece of the site.
 **At rest**
 - Flat world map, each country cut as its own piece with slightly rounded corners and a thin seam
 - Tone by number of upcoming events (see Map tones)
-- Name and count written on the countries that are large enough
+- Only the name is written on the countries that are large enough. The number of events appears with the preview of a country, never directly on the map
 - Legend at bottom left: the six tones, `860 upcoming events in 74 countries. Darker countries have more.`
 - Fills the width of the window and the height left under the headline, so that it can be used without scrolling. A low window crops the far north and south
 - Zoom controls (+ / −) at bottom right, parts of the world at bottom center: `World`, `Europe`, `Africa`, `Middle East`, `Asia`, `North America`, `South America`, `Oceania`. One click flies there
@@ -259,10 +259,12 @@ Horizontal row of dropdowns, below the page title.
 ### 6.8 Navigation Bar
 
 - Height `80px`, on the sea color on the home page, white elsewhere
-- Logo on the left: black dot and `HackGlobe` in bold
+- Logo on the left: the ribbed globe, `40px`, and the name in bold. The globe turns while the pointer is on it
 - On the right: `Explore`, `Map`, `Submit`, then the `Login` button
 - Active link: underlined, offset `4px`
 - Mobile: menu button, panel sliding from the right
+
+**The globe:** black metal cut into ribs, without any drawn outline. The sea has horizontal ribs, the land has raised herringbone ribs: the continents only show by the direction of the ribs. It is modeled and rendered by `frontend/scripts/render_logo.py`, with thinner ribs for the large version (shared links) than for the small one (header, tab icon). Never recolor, tilt or outline it.
 
 ### 6.9 Footer
 
@@ -283,7 +285,7 @@ Horizontal row of dropdowns, below the page title.
 
 ```
 ┌──────────────────────────────────────────────┐
-│ ● HackGlobe         Explore Map Submit [Login]│  sea
+│ ◍ HackGlobe         Explore Map Submit [Login]│  sea
 │                                               │
 │ Discover tech events                          │
 │ happening around the world.     [ Search... ] │
@@ -341,7 +343,7 @@ Horizontal row of dropdowns, below the page title.
 ```
 
 - Country name at `120px`, on the empty side of the map. The map window is `720px` high, below the navigation bar
-- Neighbors show their name and count, and can be clicked to move from one country to another
+- Neighbors show their name, and can be clicked to move from one country to another
 - Event rows start with the date (bold, `26px`) instead of the flag: it would be the same on every row
 - `Restricted access` when the event is not open to everyone and the condition is unknown
 - `Elsewhere in {region}`: the four other countries of the region with the most events

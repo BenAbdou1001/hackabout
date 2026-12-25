@@ -209,6 +209,14 @@ async def list_my_events(
     return await _to_out(session, list(events))
 
 
+async def _already_accepted(session: AsyncSession, organizer: Organizer) -> bool:
+    """The first event of an organizer is checked by hand, the next ones appear at once."""
+    accepted = select(Event.id).where(
+        Event.organizer_id == organizer.id, Event.status.in_(PUBLIC_STATUSES)
+    )
+    return await session.scalar(accepted.limit(1)) is not None
+
+
 async def submit_event(session: AsyncSession, user: User, data: EventSubmission) -> MyEventOut:
     organizer = await _organizer_for_events(session, user)
     await rate_limit.hit(session, "submit", str(user.id), 10)
@@ -224,7 +232,9 @@ async def submit_event(session: AsyncSession, user: User, data: EventSubmission)
     )
     await lock(session)
     certain, possible = await find_duplicate(session, extracted)
-    event = await create_event(session, extracted, publish=False, duplicate_of=certain or possible)
+    duplicate = certain or possible
+    publish = duplicate is None and await _already_accepted(session, organizer)
+    event = await create_event(session, extracted, publish=publish, duplicate_of=duplicate)
     event.organizer_id, event.source_url = organizer.id, None
     await session.commit()
     await session.refresh(event, ["country", "tags"])

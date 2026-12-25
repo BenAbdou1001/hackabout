@@ -311,7 +311,7 @@ export function EventForm({
         <p className="max-w-[60ch] text-soft">
           {event && event.status !== "pending"
             ? "Your changes appear once we have checked them."
-            : "We check every event before it appears on the map."}
+            : "We check your first event before it appears on the site. The next ones appear at once."}
         </p>
       </div>
     </form>
@@ -323,16 +323,21 @@ function NewEvent({ user, ...props }: Props & { user: User }) {
   const [organizer, setOrganizer] = useState<Organizer | null | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
   if (saved) {
+    const live = saved.status === "published";
     return (
       <div className="max-w-[60ch] space-y-6" role="status">
         <p className="font-display text-[34px] leading-[1.1] font-bold tracking-[-0.02em]">
-          Thank you, we have received {saved.title}
+          {live ? `${saved.title} is online` : `Thank you, we have received ${saved.title}`}
         </p>
         <p className="text-lg text-soft">
-          We check it, then it appears on the map. You will get a notification.
+          {live
+            ? "It appears in the lists and on the map within five minutes."
+            : "It is not on the site yet. We check the first event of every organizer by hand, then it appears in the lists and on the map, and you get a notification."}
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button href="/my-events">See my events</Button>
+          <Button href={live ? `/event/${saved.slug}` : "/my-events"}>
+            {live ? "See its page" : "See my events"}
+          </Button>
           <ActionButton
             look="secondary"
             onClick={() => {

@@ -132,15 +132,12 @@ export function HeroMap({
             <text
               key={country.code}
               x={x}
-              y={own ? y - RISE - 2 : y - 2}
+              y={own ? y - RISE + 5 : y + 4}
               fontSize={own ? 16 : 13}
               fontWeight={600}
               fill={own && lifted ? "#fff" : labelColor(country.upcoming_events)}
             >
               {country.name}
-              <tspan x={x} dy="1.25em" fontWeight={400}>
-                {country.upcoming_events}
-              </tspan>
             </text>
           ))}
         </g>

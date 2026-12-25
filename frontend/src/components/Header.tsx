@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "./Logo";
 import { Menu } from "./Menu";
 import { Column } from "./ui";
 import { UserMenu } from "./UserMenu";
@@ -13,13 +14,7 @@ export function Header({ onSea = false, current }: { onSea?: boolean; current?: 
   return (
     <header className={`relative z-40 ${onSea ? "bg-sea" : "bg-white"}`}>
       <Column className="flex h-16 items-center gap-8 font-medium md:h-20">
-        <Link
-          href="/"
-          className="mr-auto flex min-h-11 items-center gap-2 font-display text-2xl font-bold tracking-[-0.01em]"
-        >
-          <span aria-hidden className="size-3.5 rounded-full bg-ink" />
-          HackGlobe
-        </Link>
+        <Logo className="mr-auto" />
         <nav aria-label="Main" className="hidden items-center gap-8 md:flex">
           {LINKS.map((link) => (
             <Link

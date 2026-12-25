@@ -51,7 +51,7 @@ function Label({ piece, unit }: { piece: Piece; unit: number }) {
   return (
     <text
       x={piece.x}
-      y={piece.y - 2 * unit}
+      y={piece.y + 4 * unit}
       fontSize={12 * unit}
       fontWeight={600}
       textAnchor="middle"
@@ -59,9 +59,6 @@ function Label({ piece, unit }: { piece: Piece; unit: number }) {
       className="pointer-events-none select-none"
     >
       {piece.name}
-      <tspan x={piece.x} dy="1.25em" fontWeight={400}>
-        {piece.events}
-      </tspan>
     </text>
   );
 }

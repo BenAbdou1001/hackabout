@@ -4,11 +4,12 @@ import { SubmitEvent } from "@/components/account/EventForm";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { Column, PageTitle } from "@/components/ui";
+import { SITE_NAME } from "@/lib/brand";
 import { getCountryOptions, getTags } from "@/lib/api";
 
 export const metadata: Metadata = {
   title: "Submit an event",
-  description: "Add your hackathon, conference, meetup or CTF to HackGlobe. It is free.",
+  description: `Add your hackathon, conference, meetup or CTF to ${SITE_NAME}. It is free.`,
 };
 
 export default async function SubmitPage() {
