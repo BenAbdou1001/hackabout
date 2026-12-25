@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --port 3010",
-    "build": "next build",
+    "flags": "node scripts/flags.mjs",
+    "dev": "pnpm flags && next dev --port 3010",
+    "build": "pnpm flags && next build",
     "start": "next start --port 3010",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
@@ -25,6 +26,7 @@
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
+    "flag-icons": "^7.9.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"

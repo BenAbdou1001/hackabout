@@ -43,7 +43,7 @@ export function FilteredEvents({
   fixed?: Record<string, string>;
   page: EventPage;
   placeholder: string;
-  lead?: "piece" | "date";
+  lead?: "flag" | "date";
 }) {
   const query = new URLSearchParams({ ...values, ...fixed }).toString();
   const filtered = Object.keys(values).length > 0;

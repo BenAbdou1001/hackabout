@@ -1,18 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
+  aim,
+  between,
   clampView,
-  focusOn,
+  fitBox,
   HOME,
   neighbor,
   toPieces,
   toPixels,
   toUnits,
   WORLD,
+  ZONES,
   zoomAt,
 } from "@/components/map/world";
 import { drawWindow, silhouette, simplify, viewOf } from "./geo";
 import { piecePicture } from "./pictures";
-import { countEvents } from "./regions";
+import { countriesOf } from "./regions";
 import { tone, TONES } from "./tones";
 
 const size = { width: 390, height: 440 };
@@ -30,8 +33,8 @@ it("counts North Africa in two regions", () => {
     { code: "DZ", name: "", region: "africa", subregion: "North Africa", upcoming_events: 7 },
     { code: "QA", name: "", region: "middle_east", subregion: "Gulf", upcoming_events: 2 },
   ];
-  expect(countEvents("africa", countries)).toBe(7);
-  expect(countEvents("mena", countries)).toBe(9);
+  expect(countriesOf("africa", countries)).toHaveLength(1);
+  expect(countriesOf("mena", countries)).toHaveLength(2);
 });
 
 describe("map view", () => {
@@ -55,15 +58,32 @@ describe("map view", () => {
     expect([px, py]).toEqual([expect.closeTo(200), expect.closeTo(220)]);
   });
 
-  it("brings a country hidden on a phone into view", () => {
-    for (const code of ["JP", "SG", "BR", "DZ"]) {
-      const piece = get(code);
-      const [x, y] = toPixels(piece.x, piece.y, focusOn(piece, HOME, size), size);
-      expect(x).toBeGreaterThan(0);
-      expect(x).toBeLessThan(size.width);
-      expect(y).toBeGreaterThan(0);
-      expect(y).toBeLessThan(size.height);
+  it("flies to every part of the world", () => {
+    for (const { name, box } of ZONES) {
+      const view = fitBox(box, { width: 1440, height: 690 });
+      expect(view.k, name).toBeGreaterThan(1.4);
+      const middle = between(HOME, view, 0.5);
+      expect(middle.k).toBeGreaterThan(1);
+      expect(middle.k).toBeLessThan(view.k);
+      const end = between(HOME, view, 1);
+      expect(end.x).toBeCloseTo(view.x);
+      expect(end.y).toBeCloseTo(view.y);
     }
+  });
+
+  it("helps to aim at small countries", () => {
+    const some = toPieces([
+      { code: "SG", name: "Singapore", events: 3 },
+      { code: "FR", name: "France", events: 3 },
+    ]);
+    const sg = some.find((p) => p.code === "SG")!;
+    // In the sea next to it, or on its big neighbor.
+    expect(aim(some, sg.x + 12, sg.y, 1, null)).toBe("SG");
+    expect(aim(some, sg.x + 5, sg.y, 1, "MY")).toBe("SG");
+    expect(aim(some, sg.x + 60, sg.y + 60, 1, "ID")).toBe("ID");
+    // A country without events never takes the place of the one under the pointer.
+    const va = some.find((p) => p.code === "SM");
+    if (va) expect(aim(some, va.x, va.y, 1, "IT")).toBe("IT");
   });
 
   it("moves with the arrow keys", () => {

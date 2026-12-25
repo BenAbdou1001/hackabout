@@ -6,6 +6,7 @@ import { Hero } from "@/components/map/Hero";
 import { Regions } from "@/components/Regions";
 import { Upcoming } from "@/components/Upcoming";
 import { getCountries, getEvents, getStartingEvents } from "@/lib/api";
+import { brandOf, byFame } from "@/lib/brands";
 import { toView } from "@/lib/format";
 
 export default async function HomePage() {
@@ -17,10 +18,10 @@ export default async function HomePage() {
     getStartingEvents(6),
     getEvents({ page_size: "1" }),
   ]);
-  const picked = featured.items
-    .map((e) => toView(e))
-    .filter((e) => e.countryCode && !e.cancelled)
-    .slice(0, 3);
+  const picked = byFame(featured.items)
+    .filter((e) => e.country && e.status !== "cancelled")
+    .slice(0, 5)
+    .map((e) => ({ event: toView(e), brand: brandOf(e) }));
   return (
     <>
       <Header onSea />

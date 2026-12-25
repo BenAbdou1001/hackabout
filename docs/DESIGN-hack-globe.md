@@ -9,8 +9,8 @@
 ## 1. Design Philosophy
 
 - **The map is the product** — A real, readable world map is the hero. Users explore by picking a country, not by scrolling endless lists.
-- **One idea everywhere** — The puzzle piece carries the whole site: lifted country in featured events, regions as pieces of the map, country silhouettes in event lists, a missing piece in the footer.
-- **One color, one meaning** — Everything is black, white and grey. Red means "this country is picked", and nothing else.
+- **One idea everywhere** — The puzzle piece belongs to the maps: the country lifted under the pointer, the one of a country page, the missing piece in the footer. Elsewhere, places are named or shown by their flag.
+- **One color, one meaning** — The interface is black, white and grey. Red means "this is what you are picking". The only other colors belong to others: flags and event logos.
 - **Flat, then lifted** — The map lies flat. Only the picked piece rises, with a shadow and an empty slot underneath. No 3D blocks, no dot grids, no lines around the coasts.
 - **Honest information** — Unknown information is written as such, never guessed.
 - **Language** — The site is in English. Event titles stay in their original language.
@@ -59,7 +59,7 @@ On the dark footer map, every country is `#3A3F3D` with `#060706` seams.
 
 ### Rules for red
 
-- Red is only used for a picked or featured country piece.
+- Red is used for a picked country, the continent under the pointer and the dot of the planet flag.
 - Never for buttons, links, badges, backgrounds or decoration.
 - A cancelled event is black with its title struck through, so that it is never mistaken for a picked country.
 - `--error` is close to `--picked`: it stays inside forms and never appears next to the map.
@@ -80,12 +80,12 @@ Both are open source and available on Google Fonts. Serve them from our own doma
 
 | Token            | Font          | Size | Weight | Line Height | Letter Spacing | Usage                          |
 |------------------|---------------|------|--------|-------------|----------------|--------------------------------|
-| `--text-hero`    | National Park | 88px | 700    | 0.98        | -0.025em       | Home headline                  |
+| `--text-hero`    | National Park | 60px | 700    | 0.98        | -0.025em       | Home headline                  |
 | `--text-closing` | National Park | 72px | 700    | 1           | -0.02em        | Footer headline                |
 | `--text-h1`      | National Park | 48px | 700    | 1.1         | -0.02em        | Page titles, section headings  |
 | `--text-h2`      | National Park | 44px | 700    | 1.2         | -0.01em        | Main featured event            |
 | `--text-h3`      | National Park | 26px | 700    | 1.2         | -0.01em        | Event names in lists           |
-| `--text-h4`      | National Park | 24px | 700    | 1.2         | -0.01em        | Regions, small featured events, logo |
+| `--text-h4`      | National Park | 24px | 700    | 1.2         | -0.01em        | Small featured events, logo |
 | `--text-body`    | Inter         | 15px | 400    | 1.6         | 0              | Body text, metadata            |
 | `--text-strong`  | Inter         | 15px | 600    | 1.6         | 0              | Dates, prices                  |
 | `--text-sm`      | Inter         | 13px | 400    | 1.5         | 0              | Map legend, notes              |
@@ -106,7 +106,7 @@ Sentence case everywhere. No uppercase labels.
 | `--s-3`  | 12px  | Input inner gaps                   |
 | `--s-4`  | 16px  | Input padding, gap between featured events |
 | `--s-6`  | 24px  | Map piece to its caption           |
-| `--s-8`  | 32px  | Navigation links, silhouette to event text |
+| `--s-8`  | 32px  | Navigation links, flag to event text |
 | `--s-10` | 40px  | Section heading to content         |
 | `--s-12` | 48px  | Page side margins                  |
 | `--s-14` | 56px  | Between event rows                 |
@@ -119,7 +119,7 @@ Sentence case everywhere. No uppercase labels.
 |---------------|-------|-------------------------------------|
 | `--radius-sm` | 3px   | Legend swatches                     |
 | `--radius-md` | 8px   | Buttons, inputs, zoom controls      |
-| `--radius-lg` | 12px  | Map windows, country panel          |
+| `--radius-lg` | 12px  | Map windows, logo plates, country panel          |
 
 **Container:** the hero, the region band and the footer are full width. Content is `1344px` wide at most, with `48px` side margins (`24px` on tablet, `16px` on mobile).
 
@@ -150,18 +150,19 @@ The centerpiece of the site.
 - Tone by number of upcoming events (see Map tones)
 - Name and count written on the countries that are large enough
 - Legend at bottom left: the six tones, `860 upcoming events in 74 countries. Darker countries have more.`
-- Search bar at bottom center, zoom controls (+ / −) at bottom right
+- Fills the width of the window and the height left under the headline, so that it can be used without scrolling. A low window crops the far north and south
+- Zoom controls (+ / −) at bottom right, parts of the world at bottom center: `World`, `Europe`, `Africa`, `Middle East`, `Asia`, `North America`, `South America`, `Oceania`. One click flies there
+- Finer outlines (`map-detail.json`) replace the simple ones from a zoom of 1.6
 
-**On hover**
-- Tooltip `Country name, X events`, pointer cursor. The piece does not move yet
+**With a mouse**
+1. The piece under the pointer rises at once: it grows slightly, moves up, gets `--shadow-lifted` and turns `--picked`
+2. Its empty slot stays visible underneath
+3. A label above it shows the flag, the name and the number of events
+4. One click opens the page of the country, already loaded while the pointer was on it
 
-**On click**
-1. The piece rises: it grows slightly, moves up and gets `--shadow-lifted`
-2. It turns `--picked`, its label turns white
-3. Its empty slot stays visible underneath
-4. The country panel opens next to it, without covering it
+The arrow keys and `Enter` do the same. The search and the list of countries also lead straight to the page.
 
-Picking another country puts the first one back. Clicking the sea or pressing `Escape` closes everything.
+**With a finger**, which cannot hover, a tap lifts the piece and opens the country panel. Another country, the sea or `Escape` puts it back.
 
 **Country panel**
 
@@ -185,13 +186,15 @@ A country without events opens the same panel with `No upcoming events yet` and 
 - One SVG path per country, from Natural Earth (public domain), with the ISO code as id
 - Pieces have to be drawn last to rise above their neighbors
 - MENA is Middle East plus North Africa: a North African country belongs to both Africa and MENA
-- Small countries (Singapore, Malta, Bahrain...) need a larger invisible click area, and are always reachable by search
+- Small countries (Singapore, Malta, Bahrain...) attract the pointer when it is near, and are always reachable by search
+- While the map moves, only the transform of its layer changes: nothing is drawn again before it stops
 
 ### 6.2 Featured Event
 
-- A window on the real map, zoomed on the country of the event, with its piece lifted in red among its neighbors
-- One large window (888 × 512) and two small ones (440 × 196)
-- Below the window: event name, then one line with city, dates and price, and a `Register` button on the right
+- The most famous events, the biggest first: one large card and up to four small ones
+- The official logo of the event, on its own color. Logos and their order are in `frontend/src/lib/brands.ts`
+- A logo that carries dates is only used for that year. Without a logo, a window on the map with the country in red
+- Below: event name, then flag, city and dates. The large card adds the price and a `Register` button
 
 ### 6.3 Event Row
 
@@ -206,7 +209,8 @@ Events are listed in two columns of rows. No cards, no borders.
         Free                       [ Register ] ← price, secondary button
 ```
 
-- Silhouette: the country of the event, `104px`, `--text-primary`. An online event shows the whole world
+- Flag of the country, `104 × 78`, also for an online event run from one country
+- Without a country, the flag of the planet: a white globe on black with one red dot
 - Price in plain words: `Free`, the amount (`£1,050`), `Paid` when the amount is unknown, `Price not specified` when nothing is known
 - Who can attend: `Open to everyone`, the condition (`High school students`), or `Audience not specified`
 - **Cancelled:** title struck through, `Cancelled` instead of the price, no button
@@ -214,11 +218,12 @@ Events are listed in two columns of rows. No cards, no borders.
 - The whole row is clickable and leads to the event page
 - Hover: the title is underlined
 
-### 6.4 Region
+### 6.4 Continent
 
-- The region cut out of the map, with its country tones, on the sea color
-- Name on the left, number of events on the right
-- Six regions, in this order: Europe, Americas, Asia, Africa, Middle East and North Africa, Oceania
+- One row per continent, with a thin black line above: its name in National Park `64px`, the number of events, the flags of its five most active countries
+- The name leads to its events, each flag to its country
+- Hover: the name turns `--picked` and moves by `12px`
+- In this order: Europe, Americas, Asia, Africa, Middle East & North Africa, Oceania
 
 ### 6.5 Buttons
 
@@ -284,23 +289,24 @@ Horizontal row of dropdowns, below the page title.
 │ ● HackGlobe         Explore Map Submit [Login]│  sea
 │                                               │
 │ Discover tech events                          │
-│ happening around the world.                   │
+│ happening around the world.     [ Search... ] │
 │                                               │
 │                 PUZZLE MAP                    │
 │                                               │
-│ legend        [ Search... ]            [−][+] │
+│ legend   [World|Europe|Africa|...]     [−][+] │
 ├──────────────────────────────────────────────┤
 │ Featured events                               │  white
-│ ┌──────────────────────┐ ┌─────────┐          │
-│ │                      │ │ window  │          │
-│ │     large window     │ └─────────┘          │
-│ │                      │ ┌─────────┐          │
-│ │                      │ │ window  │          │
-│ └──────────────────────┘ └─────────┘          │
+│ ┌──────────────────────┐ ┌───────┐ ┌───────┐  │
+│ │                      │ │ logo  │ │ logo  │  │
+│ │                      │ └───────┘ └───────┘  │
+│ │      large logo      │ ┌───────┐ ┌───────┐  │
+│ │                      │ │ logo  │ │ logo  │  │
+│ └──────────────────────┘ └───────┘ └───────┘  │
 ├──────────────────────────────────────────────┤
-│ Browse by region                              │  sea
-│ Europe          Americas        Asia          │
-│ Africa          MENA            Oceania       │
+│ Browse by continent                           │  sea
+│ Europe               396 events   ⚑ ⚑ ⚑ ⚑ ⚑   │
+│ Americas             323 events   ⚑ ⚑ ⚑ ⚑ ⚑   │
+│ ...                                           │
 ├──────────────────────────────────────────────┤
 │ Upcoming events                               │  white
 │ row                     row                   │
@@ -339,7 +345,7 @@ Horizontal row of dropdowns, below the page title.
 
 - Country name at `120px`, on the empty side of the map. The map window is `720px` high, below the navigation bar
 - Neighbors show their name and count, and can be clicked to move from one country to another
-- Event rows start with the date (National Park, `26px`) instead of the silhouette: it would be the same on every row
+- Event rows start with the date (National Park, `26px`) instead of the flag: it would be the same on every row
 - `Restricted access` when the event is not open to everyone and the condition is unknown
 - `Elsewhere in {region}`: the four other countries of the region with the most events
 - More than 20 events: `Load more` button under the rows
@@ -393,8 +399,9 @@ The lift is the one memorable movement of the site. Everything else stays quiet.
 
 | Element            | Property              | Duration | Easing                       |
 |--------------------|-----------------------|----------|------------------------------|
-| Piece lifted       | position, scale, shadow, fill | 400ms | ease-out with a slight overshoot |
-| Piece put back     | same                  | 250ms    | ease-out                     |
+| Piece lifted       | position, scale, shadow, fill | 160ms | ease-out                     |
+| Flight to a part of the world | zoom, position | 420ms | ease-out                       |
+| Piece put back     | same                  | 160ms    | ease-out                     |
 | Country panel      | opacity               | 200ms    | ease-out                     |
 | Button hover       | background            | 150ms    | ease                         |
 | Button active      | scale                 | 100ms    | ease-in                      |
@@ -414,7 +421,7 @@ With `prefers-reduced-motion: reduce`, the piece changes color and shadow withou
 | desktop | 1024px    | 2             | Full map                                              |
 | wide    | 1440px    | 2             | Mockup size; the map grows with the window            |
 
-The headline goes from `88px` on desktop to `56px` on tablet and `40px` on mobile.
+The headline goes from `60px` on desktop to `52px` on tablet and `40px` on mobile.
 
 ---
 

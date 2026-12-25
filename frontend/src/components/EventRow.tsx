@@ -1,33 +1,30 @@
 import Link from "next/link";
 import type { EventView } from "@/lib/types";
-import { Silhouette } from "./Silhouette";
+import { Flag } from "./Flag";
 import { Button } from "./ui";
 
 export function EventRow({
   event,
-  lead = "piece",
+  lead = "flag",
   children,
 }: {
   event: EventView;
-  /** What starts the row: the piece of the country, or the date when they all share it. */
-  lead?: "piece" | "date";
+  /** What starts the row: the flag of the country, or the date when they all share it. */
+  lead?: "flag" | "date";
   /** Replaces the Register button. */
   children?: React.ReactNode;
 }) {
   return (
-    <article className={`relative flex gap-4 ${lead === "piece" ? "md:gap-8" : "max-md:flex-col max-md:gap-1 md:gap-6"}`}>
-      {lead === "piece" ? (
-        <Silhouette
-          code={event.online ? null : event.countryCode}
-          className="size-16 shrink-0 md:size-26"
-        />
+    <article className={`relative flex gap-4 ${lead === "flag" ? "md:gap-8" : "max-md:flex-col max-md:gap-1 md:gap-6"}`}>
+      {lead === "flag" ? (
+        <Flag code={event.countryCode} className="mt-1 h-fit w-16 md:w-26" />
       ) : (
         <p className="w-34 shrink-0 font-display text-xl leading-[1.2] font-bold tracking-[-0.01em] md:text-[26px]">
           {event.days}
         </p>
       )}
       <div className="min-w-0 flex-1">
-        {lead === "piece" && <p className="mb-0.5 font-semibold">{event.dates}</p>}
+        {lead === "flag" && <p className="mb-0.5 font-semibold">{event.dates}</p>}
         <h3 className="mb-1.5 line-clamp-4 font-display text-[22px] leading-[1.2] font-bold tracking-[-0.01em] break-words md:text-[26px]">
           {/* The link covers the whole row; the button stays above it. */}
           <Link

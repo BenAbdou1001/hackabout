@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { plural } from "@/lib/format";
 import type { EventView } from "@/lib/types";
+import { Flag } from "../Flag";
 import type { MapCountry } from "./world";
 
 const plain = (text: string) =>
@@ -13,14 +14,12 @@ const plain = (text: string) =>
     .replace(/\p{M}/gu, "")
     .toLowerCase();
 
-/** Countries are picked on the map, events open their page. */
+/** Countries and events, one click away from their page. */
 export function SearchBox({
   countries,
-  onPick,
   className = "",
 }: {
   countries: MapCountry[];
-  onPick: (code: string) => void;
   className?: string;
 }) {
   const router = useRouter();
@@ -59,15 +58,14 @@ export function SearchBox({
       key: c.code,
       title: c.name,
       detail: c.events ? plural(c.events, "upcoming event") : "No upcoming events yet",
-      go: () => {
-        setText("");
-        onPick(c.code);
-      },
+      code: c.code as string | null,
+      go: () => router.push(`/country/${c.code.toLowerCase()}`),
     })),
     ...events.map((e) => ({
       key: e.slug,
       title: e.title,
       detail: `${e.where}, ${e.dates}`,
+      code: e.countryCode,
       go: () => router.push(`/event/${e.slug}`),
     })),
   ];
@@ -140,7 +138,7 @@ export function SearchBox({
         role="listbox"
         aria-label="Suggestions"
         hidden={!showList}
-        className="absolute inset-x-0 z-30 max-h-[400px] overflow-y-auto rounded-xl bg-white p-1.5 shadow-panel max-lg:top-full max-lg:mt-2 lg:bottom-full lg:mb-2"
+        className="absolute inset-x-0 z-30 max-h-[400px] overflow-y-auto rounded-xl bg-white p-1.5 shadow-panel top-full mt-2"
       >
         {options.map((option, i) => (
           <div
@@ -151,10 +149,13 @@ export function SearchBox({
             onPointerDown={(e) => e.preventDefault()}
             onClick={() => choose(i)}
             onPointerMove={() => setActive(i)}
-            className={`cursor-pointer rounded-lg px-3 py-2 ${i === active ? "bg-hover" : ""}`}
+            className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 ${i === active ? "bg-hover" : ""}`}
           >
-            <p className="truncate leading-snug font-semibold">{option.title}</p>
-            <p className="truncate text-[13px] text-soft">{option.detail}</p>
+            <Flag code={option.code} className="w-9" />
+            <div className="min-w-0">
+              <p className="truncate leading-snug font-semibold">{option.title}</p>
+              <p className="truncate text-[13px] text-soft">{option.detail}</p>
+            </div>
           </div>
         ))}
         {options.length === 0 && <p className="px-3 py-2 text-soft">Nothing found for “{q}”.</p>}

@@ -1,8 +1,6 @@
 import "server-only";
-import regions from "@/data/regions.json";
 import world from "@/data/world.json";
 import { drawWindow, silhouette, viewOf, worldSilhouette } from "./geo";
-import type { RegionId } from "./regions";
 import { tone } from "./tones";
 
 /** The decorative maps, as standalone SVG files: they stay out of the weight of the page. */
@@ -13,16 +11,6 @@ const PICKED = "#d92b1a";
 const SHADOW = "#0a1410";
 
 type Counts = Map<string, number>;
-
-export const isRegion = (id: string): id is RegionId => Object.hasOwn(regions, id);
-
-export function regionPicture(id: RegionId, counts: Counts): string {
-  const { land, countries } = regions[id];
-  const pieces = countries
-    .map((c) => `<path d="${c.d}" fill="${tone(counts.get(c.code) ?? 0)}"/>`)
-    .join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 404 256"><path d="${land}" transform="translate(0 2)" fill="${SHADOW}" fill-opacity=".18"/><path d="${land}" fill="${SEAM}"/>${pieces}</svg>`;
-}
 
 export const WINDOWS = {
   large: { width: 888, height: 512 },

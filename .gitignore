@@ -228,3 +228,5 @@ node_modules/
 .next/
 next-env.d.ts
 *.tsbuildinfo
+# Copied from flag-icons by `pnpm flags`
+frontend/public/flags/

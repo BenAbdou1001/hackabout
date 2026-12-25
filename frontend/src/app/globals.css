@@ -62,6 +62,11 @@
 .piece-down {
   animation: piece-up 250ms ease-out reverse both;
 }
+/* On the map, under the pointer: it has to answer at once. */
+.piece-quick {
+  animation-duration: 160ms;
+  animation-timing-function: ease-out;
+}
 @keyframes piece-up {
   from {
     transform: none;

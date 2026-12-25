@@ -16,7 +16,7 @@ export function EventList({
   total: number;
   /** Filters of the list, as in the address of the page. */
   query: string;
-  lead?: "piece" | "date";
+  lead?: "flag" | "date";
 }) {
   const [events, setEvents] = useState(first);
   const [page, setPage] = useState(1);

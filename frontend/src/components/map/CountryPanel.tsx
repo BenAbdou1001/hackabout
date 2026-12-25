@@ -5,21 +5,21 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { plural } from "@/lib/format";
 import type { EventView } from "@/lib/types";
+import { Flag } from "../Flag";
 import { Button } from "../ui";
+import { Prefetch } from "./Prefetch";
 import type { MapCountry } from "./world";
 
 type State = "loading" | "failed" | EventView[];
 
-/** Next to the picked country on a computer, at the bottom of the screen on a phone. */
+/** For fingers, which cannot hover: next to the country, or at the bottom of a phone. */
 export function CountryPanel({
   country,
   position,
-  takeFocus,
   onClose,
 }: {
   country: MapCountry;
   position: { left: number; top: number };
-  takeFocus: boolean;
   onClose: () => void;
 }) {
   const [events, setEvents] = useState<State>("loading");
@@ -36,8 +36,8 @@ export function CountryPanel({
   }, [country]);
 
   useEffect(() => {
-    if (takeFocus) title.current?.focus({ preventScroll: true });
-  }, [takeFocus]);
+    title.current?.focus({ preventScroll: true });
+  }, []);
 
   return (
     <div
@@ -57,8 +57,9 @@ export function CountryPanel({
       <h2
         ref={title}
         tabIndex={-1}
-        className="pr-10 font-display text-[26px] leading-[1.2] font-bold tracking-[-0.01em] outline-none"
+        className="flex items-center gap-3 pr-10 font-display text-[26px] leading-[1.2] font-bold tracking-[-0.01em] outline-none"
       >
+        <Flag code={country.code} className="w-9" />
         {country.name}
       </h2>
       <p className="text-soft">
@@ -87,6 +88,7 @@ export function CountryPanel({
             ))}
         </div>
       )}
+      <Prefetch href={`/country/${country.code.toLowerCase()}`} />
       {country.events ? (
         <Button href={`/country/${country.code.toLowerCase()}`} className="mt-4 w-full">
           See all in {country.name}

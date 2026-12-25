@@ -7,7 +7,7 @@
 Run from frontend/: uv run scripts/build_map.py [countries.geojson]
 
 - src/data/world.json: the puzzle map of the home page (Equal Earth projection)
-- src/data/regions.json: the six regions
+- public/map-detail.json: the same map with finer outlines, loaded for zooming
 - src/data/geo.json: raw outlines, projected on the server for zoomed maps and silhouettes
 """
 
@@ -25,7 +25,8 @@ URL = (
     "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/"
     "ne_50m_admin_0_countries.geojson"
 )
-OUT = Path(__file__).parents[1] / "src" / "data"
+ROOT = Path(__file__).parents[1]
+OUT = ROOT / "src" / "data"
 A1, A2, A3, A4 = 1.340264, -0.081106, 0.000893, 0.003796
 WIDTH = 1344
 # No ISO code in Natural Earth: attached to the ISO country they belong to in our database.
@@ -46,13 +47,13 @@ def polygons(shape) -> list[Polygon]:
     return [p for p in parts if p.geom_type == "Polygon" and not p.is_empty]
 
 
-def path(shape, tolerance: float) -> str:
+def path(shape, tolerance: float, digits: int = 1) -> str:
     out = []
     for polygon in polygons(shape):
         for ring in (polygon.exterior, *polygon.interiors):
             points = list(ring.simplify(tolerance).coords)[:-1]
             if len(points) > 2:
-                out.append("M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in points) + "Z")
+                out.append("M" + "L".join(f"{x:.{digits}f} {y:.{digits}f}" for x, y in points) + "Z")
     return "".join(out)
 
 
@@ -94,7 +95,8 @@ def project(part: list, center: float, scale: float) -> Polygon:
     return affinity.scale(shape, scale, scale, origin=(0, 0))
 
 
-def build_world(parts) -> dict:
+def build_world(parts) -> tuple[dict, dict]:
+    """The map, and its finer outlines."""
     groups: dict[str, list] = {}
     names = {}
     for code, name, _, part in parts:
@@ -117,6 +119,7 @@ def build_world(parts) -> dict:
 
     shapes = {code: place(shape) for code, shape in shapes.items()}
     countries = []
+    fine = {}
     for code, shape in sorted(shapes.items(), key=lambda t: -t[1].area):
         main = max(polygons(shape), key=lambda p: p.area)
         spot = polylabel(main, 0.5) if main.area > 4 else main.centroid
@@ -129,6 +132,7 @@ def build_world(parts) -> dict:
             near = [g for g in pieces if g.distance(Point(spot.x, spot.y + dy)) < 0.5]
             half = min((min(spot.x - g.bounds[0], g.bounds[2] - spot.x) for g in near), default=0)
             widths.append(2 * half)
+        fine[code] = path(cut(shape, 0.12), 0.06, 2) or path(main.centroid.buffer(0.6), 0.03, 2)
         countries.append(
             {
                 "code": code,
@@ -142,52 +146,9 @@ def build_world(parts) -> dict:
             }
         )
     land = path(unary_union([s.buffer(0.15) for s in shapes.values()]), 0.4)
-    return {"width": WIDTH, "height": height, "land": land, "countries": countries}
-
-
-def build_regions(parts) -> dict:
-    continents: dict[str, set[str]] = {}
-    for code, _, continent, _ in parts:
-        continents.setdefault(continent, set()).add(code)
-    mena = set("MA DZ TN LY EG EH SA YE OM AE QA BH KW IQ IR SY JO LB IL PS TR".split())
-    america = continents["North America"] | continents["South America"] | {"GF"}
-    # name: (countries, central meridian, box of kept islands)
-    regions = {
-        "europe": (continents["Europe"] - {"RU", "GF"}, 15, (-25, 34, 45, 72)),
-        "americas": (america - {"GL"}, -90, (-170, -56, -30, 75)),
-        "asia": (continents["Asia"] - {"TR"} - mena, 90, (40, -12, 150, 56)),
-        "africa": (continents["Africa"], 18, (-20, -36, 52, 38)),
-        "mena": (mena, 28, (-18, 10, 64, 43)),
-        "oceania": (continents["Oceania"], 145, (110, -48, 180, 0)),
-    }
-    w, h = 400, 250
-    out = {}
-    for region, (codes, center, box) in regions.items():
-        groups: dict[str, list] = {}
-        for code, _, _, part in parts:
-            ring = part[0]
-            cx = sum(x for x, _ in ring) / len(ring)
-            cy = sum(y for _, y in ring) / len(ring)
-            if code in codes and box[0] <= cx <= box[2] and box[1] <= cy <= box[3]:
-                groups.setdefault(code, []).append(project(part, center, 1000))
-        x0, y0, x1, y1 = unary_union([s for found in groups.values() for s in found]).bounds
-        k = min(w / (x1 - x0), h / (y1 - y0))
-
-        def place(shape, k=k, x0=x0, y1=y1):
-            scaled = affinity.scale(shape, k, k, origin=(0, 0))
-            return affinity.translate(scaled, -x0 * k, h - y1 * k)
-
-        shapes = {}
-        for code, found in groups.items():
-            placed = [place(s) for s in found]
-            big = [s for s in placed if s.area > 1.2] or [max(placed, key=lambda s: s.area)]
-            shapes[code] = unary_union(big)
-        ordered = sorted(shapes.items(), key=lambda t: -t[1].area)
-        out[region] = {
-            "land": path(unary_union([s.buffer(0.15) for s in shapes.values()]), 0.35),
-            "countries": [{"code": c, "d": path(cut(s, 0.45), 0.35)} for c, s in ordered],
-        }
-    return out
+    fine_land = path(unary_union([s.buffer(0.05) for s in shapes.values()]), 0.06, 2)
+    world = {"width": WIDTH, "height": height, "land": land, "countries": countries}
+    return world, {"land": fine_land, "countries": fine}
 
 
 def build_geo(parts) -> dict:
@@ -207,12 +168,12 @@ def build_geo(parts) -> dict:
 def main() -> None:
     parts = load(sys.argv[1] if len(sys.argv) > 1 else None)
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, data in (
-        ("world", build_world(parts)),
-        ("regions", build_regions(parts)),
-        ("geo", build_geo(parts)),
+    world, detail = build_world(parts)
+    for file, data in (
+        (OUT / "world.json", world),
+        (ROOT / "public" / "map-detail.json", detail),
+        (OUT / "geo.json", build_geo(parts)),
     ):
-        file = OUT / f"{name}.json"
         file.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n")
         print(f"{file.name}: {file.stat().st_size // 1024} KB")
 

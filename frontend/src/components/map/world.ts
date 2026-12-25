@@ -9,6 +9,9 @@ export type Piece = MapCountry & {
   room: number;
   box: number[];
 };
+/** Finer outlines, worth their weight only once the map is zoomed. */
+export type Detail = { land: string; countries: Record<string, string> };
+export const DETAIL_FROM = 1.6;
 /** Position of the map: a point p of the map is drawn at p * k + (x, y). */
 export type View = { k: number; x: number; y: number };
 export type Size = { width: number; height: number };
@@ -16,7 +19,6 @@ export type Size = { width: number; height: number };
 export const WORLD = { width: data.width, height: data.height, land: data.land };
 export const HOME: View = { k: 1, x: 0, y: 0 };
 const MAX_ZOOM = 10;
-const MAX_FOCUS = 6;
 
 export function toPieces(countries: MapCountry[]): Piece[] {
   const known = new Map(countries.map((c) => [c.code, c]));
@@ -75,20 +77,65 @@ export function toPixels(x: number, y: number, view: View, size: Size): [number,
 const extent = (piece: Piece) =>
   Math.max(piece.box[2]! - piece.box[0]!, piece.box[3]! - piece.box[1]!);
 
-/** Brings a country into view, zooming in only if it would be too small to see. */
-export function focusOn(piece: Piece, view: View, size: Size): View {
+/** Zones reachable in one click, as boxes on the map: far islands and Siberia are left out. */
+export const ZONES: { name: string; box: [number, number, number, number] }[] = [
+  { name: "Europe", box: [594, 36, 805, 176] },
+  { name: "Africa", box: [583, 172, 873, 571] },
+  { name: "Middle East", box: [757, 148, 914, 306] },
+  { name: "Asia", box: [901, 96, 1205, 402] },
+  { name: "North America", box: [189, 60, 473, 332] },
+  { name: "South America", box: [319, 307, 508, 662] },
+  { name: "Oceania", box: [1108, 393, 1344, 630] },
+];
+
+export function fitBox([x0, y0, x1, y1]: [number, number, number, number], size: Size): View {
   const s = scaleOf(size);
-  const k = extent(piece) * view.k * s < 40 ? 70 / (extent(piece) * s) : view.k;
-  const cx = (piece.box[0]! + piece.box[2]!) / 2;
-  const cy = (piece.box[1]! + piece.box[3]!) / 2;
-  const [px, py] = toPixels(cx, cy, view, size);
-  const seen = px > 40 && px < size.width - 40 && py > 40 && py < size.height - 40;
-  if (seen && k === view.k) return view;
-  const zoom = Math.max(view.k, Math.min(MAX_FOCUS, k));
+  const k = Math.min(size.width / s / (x1 - x0), size.height / s / (y1 - y0)) * 0.92;
+  const zoom = Math.min(MAX_ZOOM, Math.max(1, k));
   return clampView(
-    { k: zoom, x: WORLD.width / 2 - cx * zoom, y: WORLD.height / 2 - cy * zoom },
+    {
+      k: zoom,
+      x: WORLD.width / 2 - ((x0 + x1) / 2) * zoom,
+      y: WORLD.height / 2 - ((y0 + y1) / 2) * zoom,
+    },
     size,
   );
+}
+
+/** Between two views, `t` from 0 to 1: the zoom and the center move at an even pace. */
+export function between(from: View, to: View, t: number): View {
+  const k = from.k * (to.k / from.k) ** t;
+  const center = (v: View, axis: "x" | "y", length: number) => (length / 2 - v[axis]) / v.k;
+  const mix = (axis: "x" | "y", length: number) => {
+    const a = center(from, axis, length);
+    return length / 2 - (a + (center(to, axis, length) - a) * t) * k;
+  };
+  return { k, x: mix("x", WORLD.width), y: mix("y", WORLD.height) };
+}
+
+/**
+ * The country meant by the pointer. Small ones attract it: nobody can aim at three pixels.
+ * `under` is the country drawn there, `unit` the size of a pixel on the map.
+ */
+export function aim(
+  pieces: Piece[],
+  x: number,
+  y: number,
+  unit: number,
+  under: string | null,
+): string | null {
+  let best: string | null = under;
+  let nearest = (under ? 9 : 20) * unit;
+  for (const piece of pieces) {
+    if (extent(piece) > 16 * unit || (under && !piece.events)) continue;
+    if (piece.code === under) return under;
+    const distance = Math.hypot(piece.x - x, piece.y - y);
+    if (distance < nearest) {
+      nearest = distance;
+      best = piece.code;
+    }
+  }
+  return best;
 }
 
 /** How much a picked piece grows: small countries more, so that the lift is visible. */

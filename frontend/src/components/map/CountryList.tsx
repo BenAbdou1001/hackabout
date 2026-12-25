@@ -1,17 +1,13 @@
 "use client";
 
 import { X } from "lucide-react";
+import Link from "next/link";
 import { useRef } from "react";
+import { Flag } from "../Flag";
 import type { MapCountry } from "./world";
 
 /** The map as text, for those who cannot or do not want to use it. */
-export function CountryList({
-  countries,
-  onPick,
-}: {
-  countries: MapCountry[];
-  onPick: (code: string) => void;
-}) {
+export function CountryList({ countries }: { countries: MapCountry[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const close = () => dialog.current?.close();
   const sorted = countries
@@ -49,17 +45,15 @@ export function CountryList({
           <ul className="gap-x-8 sm:columns-2">
             {sorted.map((c) => (
               <li key={c.code} className="break-inside-avoid">
-                <button
-                  type="button"
-                  onClick={() => {
-                    close();
-                    onPick(c.code);
-                  }}
-                  className="flex min-h-11 w-full items-center justify-between gap-4 text-left underline-offset-4 hover:underline"
+                <Link
+                  href={`/country/${c.code.toLowerCase()}`}
+                  prefetch={false}
+                  className="flex min-h-11 items-center gap-3 underline-offset-4 hover:underline"
                 >
+                  <Flag code={c.code} className="w-7" />
                   {c.name}
-                  <span className="text-soft">{c.events}</span>
-                </button>
+                  <span className="ml-auto text-soft">{c.events}</span>
+                </Link>
               </li>
             ))}
           </ul>
