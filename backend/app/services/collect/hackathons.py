@@ -69,7 +69,8 @@ def _short(text: str | None) -> str | None:
 NOT_HACKATHON = re.compile(r"\b(test|quiz|treasure hunt|mock|exam|assessment)\b", re.I)
 # Unstop also files coding contests, robot races and trading games under "hackathons".
 SAYS_HACKATHON = re.compile(
-    r"hack(?!er(rank|earth))|[a-z]thon\b|𝐓𝐇𝐎𝐍|build sprint|game jam|innovation challenge", re.I
+    r"hack(?!er(rank|earth))|(?<!py)(?<!mara)thon\b|𝐓𝐇𝐎𝐍|build sprint|game jam|innovation challenge",
+    re.I,
 )
 # Steps before the event itself.
 BEFORE = re.compile(

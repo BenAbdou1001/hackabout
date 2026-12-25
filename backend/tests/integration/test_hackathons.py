@@ -261,6 +261,8 @@ async def test_one_site_for_several_cities(session, rows):
         ("Hack Pune", "", "hackathon"),
         ("Showdown", "The premier hackathon of the college", "hackathon"),
         ("0xTi", "A capture the flag contest", "ctf"),
+        ("Innov-AI-thon", "", "hackathon"),
+        ("SQL Mania", "Queries and Python", "other"),
         ("Robo Race", "The robot must meet the prescribed weight", "other"),
         ("Code Wars", "First round on HackerRank", "other"),
     ],
