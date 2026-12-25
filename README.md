@@ -76,11 +76,28 @@ Other useful categories: `cybersecurite-et-protection-de-la-vie-privee`, `inform
 
 | File | Content |
 |---|---|
-| `sources/world.csv` | free databases (developers.events, confs.tech, Hack Club) and all GDG and CNCF chapters |
+| `sources/world.csv` | free databases (developers.events, confs.tech, Hack Club), all GDG and CNCF chapters, and the lists of hackathons below |
 | `sources/major-events.csv` | official sites of major shows (Web Summit, CES, MWC...), read by Gemini |
-| `sources/verified-events.csv` | major events whose site refuses robots, checked by hand |
+| `sources/hackathons.csv` | official sites of hackathons on every continent, read by Gemini; each one is watched until its next edition has a date |
+| `sources/verified-events.csv`, `sources/verified-hackathons.csv` | events whose site refuses robots, checked by hand |
 
-`make sources-import file=...` for the first two, `make events-import file=...` for the third.
+`make sources-import file=...` for the first three, `make events-import file=...` for the others.
+
+Lists of hackathons (`backend/app/services/collect/hackathons.py`):
+
+| List | Covers | How it is read |
+| --- | --- | --- |
+| [Unstop](https://unstop.com/) | India, small and large | public API; the dates come from the rounds, not from the registration period |
+| [Yat's List](https://yatslist.com/) | worldwide | public file, reused with its name and a link on each event page |
+| [FindHackathons](https://findhackathons.com/) | universities of the United States and Canada | confirmed dates only, never the estimated ones |
+| [Hackathons UK](https://www.hackathons.org.uk/) | British universities | one page |
+| [Opendata.ch](https://opendata.ch/hackathons/) | Switzerland | schema.org pages |
+
+A hackathon leaves these lists when its registration closes: the event stays published.
+Devpost, MLH, Luma, Devfolio, TAIKAI, HackerEarth, Hackathon Hub, DoraHacks and others refuse reuse
+in their terms or robots.txt: their pages are never read, and what Yat's List takes from them is skipped.
+City names are matched to countries with `backend/app/data/cities.json` (GeoNames, CC BY 4.0), written
+by `frontend/scripts/build_cities.py`.
 
 The worker then visits the official site of each published event to complete the price, the place and
 who can attend. It only fills in empty fields, and only if the site is about the same edition.

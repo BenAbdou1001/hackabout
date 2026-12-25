@@ -38,6 +38,8 @@ async def next_events(session: AsyncSession, limit: int) -> list[Event]:
             # A record managed by an organizer belongs to them.
             Event.organizer_id.is_(None),
             func.coalesce(Event.registration_url, Event.source_url).is_not(None),
+            # Its API already gave everything the page says.
+            func.coalesce(Event.source_url, "").not_like("https://unstop.com/%"),
             or_(
                 Event.details_checked_at.is_(None),
                 and_(Event.is_free.is_(None), Event.details_checked_at < now - RETRY_AFTER),

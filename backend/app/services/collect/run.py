@@ -13,7 +13,7 @@ from app.config import settings
 from app.dto.collect import ExtractedEvent
 from app.logger import logger
 from app.models import Event, EventLink, SeenPost, Source, SourceKind, Tag
-from app.services.collect import dzevent, instagram, opendata, site, sitemap
+from app.services.collect import dzevent, hackathons, instagram, opendata, site, sitemap
 from app.services.collect.extract import events_from_html, events_from_ics, links_from_html
 from app.services.collect.fetcher import Fetcher, FetchError, NotReady
 from app.services.collect.ingest import ingest
@@ -135,6 +135,19 @@ async def visit_sitemap(source: Source, seen: set[str], fetcher: Fetcher) -> Vis
     )
 
 
+async def visit_hackathons(
+    source: Source, known: list[EventLink], seen: set[str], fetcher: Fetcher
+) -> Visit:
+    reading = await hackathons.read_list(source.url, seen, fetcher)
+    return Visit(
+        events=reading.events,
+        # These lists drop a hackathon once its registration closes: it still takes place.
+        unchanged_keys={link.key for link in known} | reading.listed,
+        read_keys=reading.read_keys,
+        more=reading.more,
+    )
+
+
 async def visit_page(
     source: Source,
     known: list[EventLink],
@@ -189,6 +202,8 @@ async def check_source(
             return await visit_page(source, known, seen, tag_slugs, fetcher)
         if source.kind == SourceKind.SITEMAP:
             return await visit_sitemap(source, seen, fetcher)
+        if source.kind == SourceKind.OPENDATA and hackathons.handles(source.url):
+            return await visit_hackathons(source, known, seen, fetcher)
         return await visit(source, known, fetcher)
 
     try:

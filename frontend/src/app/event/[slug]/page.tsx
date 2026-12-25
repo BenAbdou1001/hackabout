@@ -19,6 +19,7 @@ import {
   formatPlace,
   formatPrice,
   formatTime,
+  foundOn,
   isOver,
   plural,
   toView,
@@ -179,6 +180,7 @@ export default async function EventPage({ params }: Props) {
   const others = near?.items.filter((e) => e.id !== event.id).slice(0, 2) ?? [];
   const over = isOver(event);
   const site = event.registration_url ?? event.source_url;
+  const source = foundOn(event);
   const extra = [
     { title: "Prizes", text: event.prizes },
     { title: "Sponsors", text: event.sponsors },
@@ -308,6 +310,19 @@ export default async function EventPage({ params }: Props) {
               )}
               <ReportButton id={event.id} slug={event.slug} />
             </div>
+            {source && (
+              <p className="mt-2 text-soft">
+                Found on{" "}
+                <a
+                  href={source.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-ink underline underline-offset-4"
+                >
+                  {source.name}
+                </a>
+              </p>
+            )}
           </div>
         </Column>
         {country && others.length > 0 && (

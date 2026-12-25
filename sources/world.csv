@@ -4,3 +4,8 @@ confs.tech,https://github.com/tech-conferences/conference-data,opendata,UTC,true
 Hack Club Hackathons,https://hackathons.hackclub.com/api/events/upcoming,opendata,UTC,true
 GDG (monde),https://gdg.community.dev/sitemap.xml,sitemap,UTC,true
 CNCF (monde),https://community.cncf.io/sitemap.xml,sitemap,UTC,true
+Unstop,https://unstop.com/api/public/opportunity/search-result?opportunity=hackathons&oppstatus=open&per_page=50,opendata,UTC,true
+Yat's List,https://yatslist.com/hackathons.json,opendata,UTC,true
+FindHackathons,https://findhackathons.com/sitemap.xml,opendata,UTC,true
+Hackathons UK,https://www.hackathons.org.uk/events/,opendata,UTC,true
+Opendata.ch,https://opendata.ch/hackathons/,opendata,UTC,true

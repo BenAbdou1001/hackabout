@@ -174,6 +174,24 @@ export function toView(event: ApiEvent, now = new Date()): EventView {
   };
 }
 
+// Lists that are not the official site of the event, by the name they go by.
+const LISTS: Record<string, string> = {
+  "yatslist.com": "Yat's List (yatslist.com)",
+  "findhackathons.com": "FindHackathons",
+  "hackathons.org.uk": "Hackathons UK",
+  "opendata.ch": "Opendata.ch",
+};
+
+/** The list where we found the event, to credit it; null when it is the official site itself. */
+export function foundOn(
+  event: Pick<ApiEvent, "registration_url" | "source_url">,
+): { name: string; url: string } | null {
+  if (!event.source_url || !event.registration_url) return null;
+  const host = new URL(event.source_url).hostname.replace(/^www\./, "");
+  if (host === new URL(event.registration_url).hostname.replace(/^www\./, "")) return null;
+  return LISTS[host] ? { name: LISTS[host], url: event.source_url } : null;
+}
+
 export function plural(count: number, word: string): string {
   return `${count.toLocaleString("en-GB")} ${word}${count === 1 ? "" : "s"}`;
 }

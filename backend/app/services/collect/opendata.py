@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 from app.dto.collect import ExtractedEvent
 from app.exceptions import BadRequest
 from app.models.event import EventFormat, EventType
+from app.services.collect import hackathons
 from app.services.collect.classify import guess_tags, guess_type
 from app.services.collect.extract import clean_text, parse_country, parse_datetime
 from app.services.collect.fetcher import Fetcher, FetchError
@@ -140,8 +141,8 @@ READERS: dict[str, Callable[[str, Fetcher], Awaitable[list[ExtractedEvent | None
 
 
 def check_url(url: str) -> None:
-    if urlsplit(url).hostname not in READERS:
-        raise BadRequest(f"Known open databases: {', '.join(READERS)}")
+    if urlsplit(url).hostname not in READERS and not hackathons.handles(url):
+        raise BadRequest(f"Known open databases: {', '.join((*READERS, *hackathons.HOSTS))}")
 
 
 async def fetch_events(source_url: str, fetcher: Fetcher) -> list[ExtractedEvent]:

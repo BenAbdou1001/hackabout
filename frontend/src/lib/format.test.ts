@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAudience, formatDates, formatPlace, formatPrice, toView } from "./format";
+import { formatAudience, formatDates, formatPlace, formatPrice, foundOn, toView } from "./format";
 import type { ApiEvent } from "./types";
 
 const now = new Date("2026-12-25T12:00:00Z");
@@ -71,4 +71,16 @@ it("prepares an event for display", () => {
   const cancelled = toView({ ...event, status: "cancelled" }, now);
   expect(cancelled).toMatchObject({ cancelled: true, price: "Cancelled", registerUrl: null });
   expect(toView({ ...event, format: "online" }, now).what).toBe("CTF, online");
+});
+
+it("credits the list where the event was found", () => {
+  const link = "https://yatslist.com/hackathons/h/a1/";
+  expect(foundOn({ source_url: link, registration_url: "https://hack.test/" })).toEqual({
+    name: "Yat's List (yatslist.com)",
+    url: link,
+  });
+  expect(foundOn({ source_url: link, registration_url: null })).toBeNull();
+  expect(
+    foundOn({ source_url: "https://hack.test/a", registration_url: "https://www.hack.test/" }),
+  ).toBeNull();
 });

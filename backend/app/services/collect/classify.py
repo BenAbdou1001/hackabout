@@ -8,7 +8,11 @@ from app.models.event import EventType
 TYPES: list[tuple[EventType, str]] = [
     (EventType.STARTUP_WEEKEND, r"startup ?week-?end"),
     (EventType.CTF, r"\bctf\b|capture the flag"),
-    (EventType.HACKATHON, r"hackath?on|datathon|\bhack ?(day|night|fest)|هاكاثون|\w+hack\b"),
+    (
+        EventType.HACKATHON,
+        r"hackath?on|(data|build|idea|make|code|prompt|design|game)-?a?thon\b|"
+        r"\bhack ?(day|night|fest|week)|هاكاثون|ハッカソン|해커톤|黑客松|\w+hacks?\b|\bhacks\b",
+    ),
     (EventType.BOOTCAMP, r"boot ?camp"),
     (EventType.WORKSHOP, r"workshops?|ateliers?|ورشة|codelab|study jam"),
     (EventType.CONFERENCE, r"conf[eé]rence|devfest|summit|sommet|مؤتمر|\bconf\b"),
