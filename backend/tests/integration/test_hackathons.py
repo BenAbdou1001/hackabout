@@ -253,3 +253,17 @@ async def test_one_site_for_several_cities(session, rows):
     lagos, ogun = hub("Lagos", "Health Hack Lagos"), hub("Ogun", "Health Hack Ogun")
     assert await import_events(session, [lagos, ogun]) == (2, 0)
     assert await import_events(session, [lagos, hub("Ikeja", "Health Hack")]) == (0, 2)
+
+
+@pytest.mark.parametrize(
+    ("title", "details", "kind"),
+    [
+        ("Hack Pune", "", "hackathon"),
+        ("Showdown", "The premier hackathon of the college", "hackathon"),
+        ("0xTi", "A capture the flag contest", "ctf"),
+        ("Robo Race", "The robot must meet the prescribed weight", "other"),
+        ("Code Wars", "First round on HackerRank", "other"),
+    ],
+)
+def test_unstop_type(title, details, kind):
+    assert hackathons._unstop_type(title, details) == kind

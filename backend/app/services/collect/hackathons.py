@@ -67,6 +67,10 @@ def _short(text: str | None) -> str | None:
 # --- Unstop
 
 NOT_HACKATHON = re.compile(r"\b(test|quiz|treasure hunt|mock|exam|assessment)\b", re.I)
+# Unstop also files coding contests, robot races and trading games under "hackathons".
+SAYS_HACKATHON = re.compile(
+    r"hack(?!er(rank|earth))|[a-z]thon\b|𝐓𝐇𝐎𝐍|build sprint|game jam|innovation challenge", re.I
+)
 # Steps before the event itself.
 BEFORE = re.compile(
     r"regist|application|screening|shortlist|webinar|masterclass|announce|result|orientation", re.I
@@ -171,6 +175,14 @@ async def _unstop_list(url: str, fetcher: Fetcher) -> dict[str, str]:
     return found
 
 
+def _unstop_type(title: str, details: str) -> EventType:
+    if (kind := _type(title)) != EventType.HACKATHON or SAYS_HACKATHON.search(title):
+        return kind
+    if re.search(r"\bctf\b|capture.the.flag", details, re.I):
+        return EventType.CTF
+    return EventType.HACKATHON if SAYS_HACKATHON.search(details) else EventType.OTHER
+
+
 def _unstop_event(url: str, text: str) -> ExtractedEvent | None:
     item = json.loads(text)["data"]["competition"]
     title, page_url = clean_text(item.get("title")), item.get("seo_url")
@@ -193,7 +205,7 @@ def _unstop_event(url: str, text: str) -> ExtractedEvent | None:
         registration_url=page_url,
         title=title,
         description=_short(details),
-        type=_type(title),
+        type=_unstop_type(title, details),
         starts_at=starts_at,
         ends_at=ends_at,
         registration_deadline=parse_datetime(needs.get("end_regn_dt"), "Asia/Kolkata"),
