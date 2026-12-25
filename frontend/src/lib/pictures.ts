@@ -7,7 +7,7 @@ import { tone } from "./tones";
 
 const SEA = "#dde2e0";
 const SEAM = "#a9b1ae";
-const PICKED = "#d92b1a";
+const PICKED = "#0a0a0a";
 const SHADOW = "#0a1410";
 
 type Counts = Map<string, number>;
@@ -41,7 +41,7 @@ export function windowPicture(
     : `<path d="${shapes.map((s) => s.d).join("")}" transform="translate(0 3)" fill="${SHADOW}" fill-opacity=".16"/>`;
   const rise = height * 0.024;
   const lifted = picked
-    ? `<path d="${picked.d}" fill="${PICKED}" style="transform-box:fill-box;transform-origin:center;transform:translateY(${-rise}px) scale(1.05);filter:drop-shadow(0 ${rise * 1.3}px ${rise}px rgb(10 20 16/.4))"/>`
+    ? `<path d="${picked.d}" ${night ? 'fill="#fff"' : `fill="${PICKED}" stroke="#fff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"`} style="transform-box:fill-box;transform-origin:center;transform:translateY(${-rise}px) scale(1.05);filter:drop-shadow(0 ${rise * 1.3}px ${rise}px rgb(10 20 16/.4))"/>`
     : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="${night ? "#141615" : SEA}"/>${shadow}<g stroke="${seam}" stroke-width="1.5" stroke-linejoin="round">${pieces}</g>${lifted}</svg>`;
 }
@@ -77,5 +77,5 @@ export function footerPicture(): string {
   const pieces = shapes
     .map((s) => `<path d="${s.d}" fill="${s === missing ? "#141615" : "#3a3f3d"}"/>`)
     .join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 520"><g stroke="#060706" stroke-width="2" stroke-linejoin="round">${pieces}</g><path d="${missing?.d ?? ""}" fill="${PICKED}" style="transform-box:fill-box;transform-origin:center;transform:translate(-215px,-4px) rotate(-14deg) scale(1.06);filter:drop-shadow(0 16px 12px rgb(0 0 0/.4))"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 520"><g stroke="#060706" stroke-width="2" stroke-linejoin="round">${pieces}</g><path d="${missing?.d ?? ""}" fill="#fff" style="transform-box:fill-box;transform-origin:center;transform:translate(-215px,-4px) rotate(-14deg) scale(1.06);filter:drop-shadow(0 16px 12px rgb(0 0 0/.4))"/></svg>`;
 }

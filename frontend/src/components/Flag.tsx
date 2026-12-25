@@ -22,7 +22,7 @@ export function Flag({ code, className = "" }: { code: string | null; className?
   );
 }
 
-/** A white globe on black, with the one red dot of HackGlobe on it. */
+/** A white globe on black. */
 function PlanetFlag() {
   return (
     <svg viewBox="0 0 104 78" className="size-full">
@@ -32,7 +32,6 @@ function PlanetFlag() {
         <ellipse cx={52} cy={39} rx={11} ry={25} />
         <path d="M27 39h50M31 26.5h42M31 51.5h42" />
       </g>
-      <circle cx={63} cy={26.5} r={6} fill="#d92b1a" stroke="#0a0a0a" strokeWidth={2.5} />
     </svg>
   );
 }

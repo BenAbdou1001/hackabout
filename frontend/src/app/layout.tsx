@@ -1,13 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, National_Park } from "next/font/google";
+import { Schibsted_Grotesk } from "next/font/google";
 import { SessionProvider } from "@/components/Session";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter" });
-const nationalPark = National_Park({
+const schibsted = Schibsted_Grotesk({
   subsets: ["latin", "latin-ext"],
-  weight: "700",
-  variable: "--font-national-park",
+  variable: "--font-schibsted",
 });
 
 const description =
@@ -24,7 +22,7 @@ export const viewport: Viewport = { themeColor: "#dde2e0" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${nationalPark.variable}`}>
+    <html lang="en" className={schibsted.variable}>
       <body className="bg-white font-sans text-ink antialiased">
         <a
           href="#content"

@@ -19,7 +19,7 @@ export function Hero({ countries, total }: { countries: MapCountry[]; total: num
           Discover tech events <br className="hidden sm:block" />
           happening around the world.
         </h1>
-        <SearchBox countries={countries} className="lg:mb-1 lg:w-[270px] xl:w-[360px] min-[1400px]:w-[440px]" />
+        <SearchBox countries={countries} className="lg:mb-1 lg:w-[270px] xl:w-[340px] min-[1400px]:w-[440px]" />
       </Column>
       <div id="map" className="relative scroll-mt-4">
         <PuzzleMap pieces={pieces} />
