@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // Nothing is resized on the server: pictures are SVG or already at the right size.
+  images: { unoptimized: true },
   async headers() {
     return [
       {

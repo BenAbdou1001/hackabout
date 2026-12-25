@@ -1,11 +1,14 @@
 .DEFAULT_GOAL := help
 .PHONY: help setup up down logs ps migrate migration test lint check front map cities \
         sources sources-import source-add source-set source-check pending show approve reject merge \
-        changes change edit details events-import feature reports report-close poster link
+        changes change edit details events-import feature reports report-close poster link \
+        deploy remote remote-logs
 
 # Runs from the root: file paths stay relative to the terminal.
 # Protects apostrophes: name="GDG M'Sila"
 q = '$(subst ','\'',$(1))'
+# SSH host of the server
+h ?= server
 CLI := PYTHONPATH=backend uv run --project backend python -m app.cli
 
 help: ## Show this help
@@ -113,6 +116,15 @@ link: ## Import an event from a page (url=)
 
 details: ## Complete records from the official sites (limit=)
 	@$(CLI) details $(if $(limit),--limit $(call q,$(limit)))
+
+deploy: ## Put the current commit online (h=ssh host)
+	@deploy/ship.sh $(h)
+
+remote: ## Run an administration command online (c="show <id>")
+	@ssh $(h) "cd /opt/hackglobe && docker exec hackglobe-backend-1 uv run --no-sync python -m app.cli $(c)"
+
+remote-logs: ## Follow the logs online (s=worker for a single service)
+	@ssh -t $(h) "cd /opt/hackglobe && docker logs -f --tail=100 hackglobe-$(or $(s),backend)-1"
 
 events-import: ## Publish a list of manually verified events (file=)
 	@$(CLI) events-import $(call q,$(file))

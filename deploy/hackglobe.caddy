@@ -1,0 +1,14 @@
+# Installed by deploy/release.sh as /etc/caddy/sites/hackglobe.caddy.
+# Caddy gets and renews the HTTPS certificate by itself.
+# The API is not exposed: the site passes on /api/* to it, inside the Docker network.
+hackabout.example.org {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy 127.0.0.1:13500
+}

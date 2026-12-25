@@ -46,6 +46,7 @@ The browser only talks to the site: `/api/*` passes the requests of the account 
 API does not have to be public.
 
 The design is described in [docs/DESIGN-hack-globe.md](docs/DESIGN-hack-globe.md).
+Putting it online is described in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Collection
 

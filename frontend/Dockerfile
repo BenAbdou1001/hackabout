@@ -1,4 +1,5 @@
-FROM node:26-alpine AS build
+# The site is JavaScript: it is built with the processor of this machine, whatever the target.
+FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm install --global pnpm@10.33.2
