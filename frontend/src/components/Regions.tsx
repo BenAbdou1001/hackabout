@@ -30,7 +30,7 @@ export function Regions({ countries }: { countries: CountryWithCount[] }) {
                   href={`/explore?region=${id}`}
                   className="flex min-w-0 flex-1 items-baseline justify-between gap-6 after:absolute after:inset-0"
                 >
-                  <span className="font-display text-[32px] leading-none font-bold tracking-[-0.025em] transition duration-200 ease-out group-hover:text-picked md:text-[48px] md:group-hover:translate-x-3 xl:text-[64px]">
+                  <span className="font-display text-[32px] leading-none font-bold tracking-[-0.025em] transition-transform duration-200 ease-out md:text-[48px] md:group-hover:translate-x-3 xl:text-[64px]">
                     {name}
                   </span>
                   <span className="whitespace-nowrap text-soft">{plural(total, "event")}</span>

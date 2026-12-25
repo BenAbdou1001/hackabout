@@ -59,7 +59,7 @@ On the dark footer map, every country is `#3A3F3D` with `#060706` seams.
 
 ### Rules for red
 
-- Red is used for a picked country, the continent under the pointer and the dot of the planet flag.
+- Red is used for a picked country and the dot of the planet flag.
 - Never for buttons, links, badges, backgrounds or decoration.
 - A cancelled event is black with its title struck through, so that it is never mistaken for a picked country.
 - `--error` is close to `--picked`: it stays inside forms and never appears next to the map.
@@ -222,7 +222,7 @@ Events are listed in two columns of rows. No cards, no borders.
 
 - One row per continent, with a thin black line above: its name in National Park `64px`, the number of events, the flags of its five most active countries
 - The name leads to its events, each flag to its country
-- Hover: the name turns `--picked` and moves by `12px`
+- Hover: the name moves by `12px` and stays black
 - In this order: Europe, Americas, Asia, Africa, Middle East & North Africa, Oceania
 
 ### 6.5 Buttons
