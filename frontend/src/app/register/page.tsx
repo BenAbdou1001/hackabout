@@ -12,8 +12,8 @@ export default async function RegisterPage({
 }) {
   const { next } = await searchParams;
   return (
-    <AuthShell title="Create an account" code="JP">
-      <p className="mb-8 max-w-[44ch] text-lg text-soft">
+    <AuthShell title="Create an account">
+      <p className="mb-5 max-w-[44ch] text-base text-soft">
         Bookmark events, hear about it when they change, and submit your own.
       </p>
       <LoginForm create next={next} google={await hasGoogle()} />

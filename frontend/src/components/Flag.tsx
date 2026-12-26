@@ -1,37 +1,19 @@
-/** Flag of a country. Without a country, the flag of the whole planet: ours. */
+/** Flag of a country. Without a country, our own mark. */
 export function Flag({ code, className = "" }: { code: string | null; className?: string }) {
   return (
     <span
       aria-hidden
-      className={`relative block aspect-4/3 shrink-0 overflow-hidden rounded-[8%/11%] bg-hover after:absolute after:inset-0 after:rounded-[inherit] after:inset-ring after:inset-ring-ink/12 ${className}`}
+      className={`relative block aspect-4/3 shrink-0 overflow-hidden rounded-[11.5%/15.4%] bg-blue after:absolute after:inset-0 after:rounded-[inherit] after:inset-ring after:inset-ring-ink/12 ${className}`}
     >
-      {code ? (
-        // eslint-disable-next-line @next/next/no-img-element -- an SVG has nothing to optimize
-        <img
-          src={`/flags/${code.toLowerCase()}.svg`}
-          alt=""
-          width={104}
-          height={78}
-          loading="lazy"
-          className="size-full object-cover"
-        />
-      ) : (
-        <PlanetFlag />
-      )}
+      {/* eslint-disable-next-line @next/next/no-img-element -- an SVG has nothing to optimize */}
+      <img
+        src={code ? `/flags/${code.toLowerCase()}.svg` : "/brand/mark.svg"}
+        alt=""
+        width={104}
+        height={78}
+        loading="lazy"
+        className={`size-full ${code ? "object-cover" : "object-contain"}`}
+      />
     </span>
-  );
-}
-
-/** A white globe on black. */
-function PlanetFlag() {
-  return (
-    <svg viewBox="0 0 104 78" className="size-full">
-      <path d="M0 0h104v78H0z" fill="#0a0a0a" />
-      <g fill="none" stroke="#fff" strokeWidth={2.5}>
-        <circle cx={52} cy={39} r={25} />
-        <ellipse cx={52} cy={39} rx={11} ry={25} />
-        <path d="M27 39h50M31 26.5h42M31 51.5h42" />
-      </g>
-    </svg>
   );
 }

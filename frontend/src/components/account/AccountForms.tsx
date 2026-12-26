@@ -12,8 +12,8 @@ import type { Option } from "@/lib/filters";
 
 function Part({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="grid gap-x-18 gap-y-6 border-t border-ink py-10 md:grid-cols-[280px_minmax(0,440px)]">
-      <h2 className="font-display text-[26px] leading-[1.2] font-bold tracking-[-0.01em]">{title}</h2>
+    <section className="grid gap-y-6 border-t border-line py-10 lg:grid-cols-[408px_minmax(0,440px)]">
+      <h2 className="font-display text-sub">{title}</h2>
       <div className="space-y-5">{children}</div>
     </section>
   );
@@ -147,7 +147,7 @@ function Deletion() {
       <dialog
         ref={dialog}
         aria-label="Delete my account"
-        className="m-auto w-[440px] max-w-[calc(100vw-2rem)] rounded-xl bg-white shadow-panel backdrop:bg-ink/40"
+        className="m-auto w-[440px] max-w-[calc(100vw-2rem)] rounded-panel bg-white shadow-panel backdrop:bg-ink/40"
       >
         <form
           className="space-y-5 p-6"
@@ -156,7 +156,7 @@ function Deletion() {
             await reload(); // then the page goes back to the home page by itself
           })}
         >
-          <h2 className="font-display text-[26px] font-bold tracking-[-0.01em]">
+          <h2 className="font-display text-sub">
             Delete my account?
           </h2>
           <p>This cannot be undone.</p>

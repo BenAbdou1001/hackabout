@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { SubmitEvent } from "@/components/account/EventForm";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
-import { Column, PageTitle } from "@/components/ui";
+import { Band, Column, pageTitleSize } from "@/components/ui";
 import { SITE_NAME } from "@/lib/brand";
 import { getCountryOptions, getTags } from "@/lib/api";
 
@@ -20,12 +20,13 @@ export default async function SubmitPage() {
     <>
       <Header current="/submit" />
       <main id="content">
-        <Column className="min-h-[60vh] pt-10 pb-16 md:pt-16 md:pb-28">
-          <PageTitle>Submit an event</PageTitle>
-          <p className="mt-4 mb-10 max-w-[60ch] text-lg text-soft md:mb-14">
-            Leave empty what you do not know yet: the page will say so, and you can complete it
-            later.
+        <Band className="pt-[100px] pb-8 md:pt-[136px] md:pb-15">
+          <h1 className={`font-display ${pageTitleSize("Submit an event")}`}>Submit an event</h1>
+          <p className="mt-4 text-base md:mt-7 md:text-[19px] md:leading-7">
+            Leave empty what you do not know yet. The page will say so, and you can complete it later
           </p>
+        </Band>
+        <Column className="min-h-[60vh] pb-14 md:pb-24">
           <SubmitEvent countries={countries} tags={tags} />
         </Column>
       </main>

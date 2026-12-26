@@ -58,7 +58,7 @@ async def send_verification(user: User) -> None:
     await mail.send(
         user.email,
         "Confirm your email address",
-        f"Welcome to HackGlobe!\n\nConfirm your address with this link, valid for 2 days:\n{link}"
+        f"Welcome to Hackabout!\n\nConfirm your address with this link, valid for 2 days:\n{link}"
         "\n\nIf you did not create an account, you can ignore this email.\n",
     )
 
@@ -91,7 +91,7 @@ async def send_reset(user: User) -> None:
     await mail.send(
         user.email,
         "Choose a new password",
-        "To choose a new HackGlobe password, open this link, valid for 1 hour:\n"
+        "To choose a new Hackabout password, open this link, valid for 1 hour:\n"
         f"{_link('/reset-password', token)}"
         "\n\nIf you did not ask for this, ignore this email: nothing changes.\n",
     )

@@ -18,7 +18,7 @@ export function CountryList({ countries }: { countries: MapCountry[] }) {
       <button
         type="button"
         onClick={() => dialog.current?.showModal()}
-        className="py-1 underline underline-offset-4"
+        className="py-2 font-medium text-blue underline-offset-4 hover:underline"
       >
         List of countries
       </button>
@@ -26,18 +26,18 @@ export function CountryList({ countries }: { countries: MapCountry[] }) {
         ref={dialog}
         aria-label="List of countries"
         onClick={(e) => e.target === e.currentTarget && close()}
-        className="m-auto max-h-[85dvh] w-[720px] max-w-[calc(100vw-2rem)] rounded-xl bg-white shadow-panel backdrop:bg-ink/40"
+        className="m-auto max-h-[85dvh] w-[720px] max-w-[calc(100vw-2rem)] rounded-panel bg-white shadow-panel backdrop:bg-ink/40"
       >
         <div className="p-6 text-[15px]">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-[26px] font-bold tracking-[-0.01em]">
+            <h2 className="font-display text-part-s">
               {sorted.length} countries
             </h2>
             <button
               type="button"
               aria-label="Close"
               onClick={close}
-              className="grid size-11 place-items-center rounded-lg hover:bg-hover"
+              className="grid size-11 place-items-center rounded-full hover:bg-hover"
             >
               <X size={20} strokeWidth={1.75} />
             </button>

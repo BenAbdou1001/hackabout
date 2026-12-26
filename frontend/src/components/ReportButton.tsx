@@ -42,7 +42,7 @@ export function ReportButton({ id, slug }: { id: string; slug: string }) {
     <>
       <button
         type="button"
-        className="min-h-11 font-medium underline underline-offset-4"
+        className="py-1 font-medium text-blue underline-offset-4 hover:underline"
         onClick={() => {
           if (!user) return router.push(`/login?next=${encodeURIComponent(`/event/${slug}`)}`);
           setState("idle");
@@ -54,18 +54,18 @@ export function ReportButton({ id, slug }: { id: string; slug: string }) {
       <dialog
         ref={dialog}
         aria-label="Report a mistake"
-        className="m-auto w-[480px] max-w-[calc(100vw-2rem)] rounded-xl bg-white shadow-panel backdrop:bg-ink/40"
+        className="m-auto w-[480px] max-w-[calc(100vw-2rem)] rounded-panel bg-white shadow-panel backdrop:bg-ink/40"
       >
         <div className="p-6">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-[26px] font-bold tracking-[-0.01em]">
+            <h2 className="font-display text-sub">
               Report a mistake
             </h2>
             <button
               type="button"
               aria-label="Close"
               onClick={() => dialog.current?.close()}
-              className="-mr-2 grid size-11 place-items-center rounded-lg hover:bg-hover"
+              className="-mr-2 grid size-11 place-items-center rounded-full hover:bg-hover"
             >
               <X size={20} strokeWidth={1.75} />
             </button>

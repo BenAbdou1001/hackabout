@@ -17,20 +17,21 @@ const list = (names: Record<string, string>): Option[] =>
 
 function Part({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <fieldset className="grid gap-x-18 gap-y-6 border-t border-ink py-10 md:grid-cols-[280px_minmax(0,640px)]">
+    <fieldset className="grid gap-y-6 border-b border-line py-10 md:py-12 lg:grid-cols-[408px_minmax(0,720px)]">
       <legend className="sr-only">{title}</legend>
       <h2
         aria-hidden
-        className="font-display text-[26px] leading-[1.2] font-bold tracking-[-0.01em]"
+        className="font-display text-sub"
       >
         {title}
       </h2>
-      <div className="grid gap-5 sm:grid-cols-2">{children}</div>
+      <div className="grid gap-x-4 gap-y-5 sm:grid-cols-6 sm:*:col-span-3">{children}</div>
     </fieldset>
   );
 }
 
-const WIDE = "sm:col-span-2";
+const WIDE = "sm:col-span-6!";
+const THIRD = "sm:col-span-2!";
 
 type Props = { countries: Option[]; tags: Tag[] };
 
@@ -153,7 +154,7 @@ export function EventForm({
               {...text("venue")}
               className={WIDE}
               maxLength={300}
-              hint="Building, room, address"
+              placeholder="Building, room, address"
             />
           </>
         )}
@@ -248,34 +249,30 @@ export function EventForm({
         )}
         <Select label="Level" {...text("level")} options={list(LEVELS)} empty="Not specified" />
         <TextField label="Language" {...text("language")} maxLength={50} placeholder="English" />
-        <TextField label="Number of places" {...text("capacity")} type="number" min={1} max={1000000} />
-        <div className="grid grid-cols-2 gap-5 sm:col-span-2">
-          <TextField label="Team, from" {...text("team_min")} type="number" min={1} max={100} />
-          <TextField label="Team, to" {...text("team_max")} type="number" min={1} max={100} />
-        </div>
+        <TextField label="Number of places" {...text("capacity")} className={THIRD} type="number" min={1} max={1000000} />
+          <TextField label="Team, from" {...text("team_min")} className={THIRD} type="number" min={1} max={100} />
+          <TextField label="Team, to" {...text("team_max")} className={THIRD} type="number" min={1} max={100} />
       </Part>
       <Part title="More">
         <div className={WIDE} role="group" aria-label="Topics">
-          <p className="mb-1.5 font-medium">
-            Topics <span className="font-normal text-soft">(optional, 10 at most)</span>
-          </p>
-          <div className="flex flex-wrap gap-x-6">
+          <p className="mb-2 font-medium">Topics, 10 at most</p>
+          <div className="flex flex-wrap gap-2">
             {tags.map((tag) => (
-              <label key={tag.slug} className="flex min-h-11 cursor-pointer items-center gap-2.5">
+              <label key={tag.slug} className="cursor-pointer rounded-full bg-pale px-4 py-[9px] font-medium transition-colors duration-150 hover:bg-window has-checked:bg-ink has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
                 <input
                   type="checkbox"
                   name="tags"
                   value={tag.slug}
                   defaultChecked={event?.tags.some((t) => t.slug === tag.slug)}
-                  className="size-4 accent-ink"
+                  className="sr-only"
                 />
                 {tag.name}
               </label>
             ))}
           </div>
         </div>
-        <TextArea label="Prizes" {...text("prizes")} className={WIDE} rows={3} maxLength={5000} />
-        <TextArea label="Sponsors" {...text("sponsors")} className={WIDE} rows={2} maxLength={5000} />
+        <TextArea label="Prizes" {...text("prizes")} className={WIDE} rows={1} maxLength={5000} />
+        <TextArea label="Sponsors" {...text("sponsors")} className={WIDE} rows={1} maxLength={5000} />
       </Part>
       {!event && (
         <Part title="Who organizes it">
@@ -283,7 +280,6 @@ export function EventForm({
             label="Club, community or company"
             name="club"
             defaultValue={organizer?.name ?? ""}
-            className={WIDE}
             maxLength={200}
             required
             hint="Shown on the page of the event"
@@ -292,27 +288,28 @@ export function EventForm({
             label="Website"
             name="club_website"
             defaultValue={organizer?.website ?? ""}
-            className={WIDE}
             type="url"
             placeholder="https://"
             maxLength={2000}
           />
         </Part>
       )}
-      <div className="space-y-5 border-t border-ink pt-8 md:pl-[352px]">
+      <div className="space-y-5 pt-8 lg:ml-[408px] lg:max-w-[720px]">
         <Message>{form.message}</Message>
         {/* An error on a field that is not on the screen must still be readable. */}
         {Object.keys(form.fields).length > 0 && (
           <p className="text-soft">{Object.values(form.fields).join(". ")}</p>
         )}
+        <div className="flex flex-wrap items-center gap-5">
         <ActionButton type="submit" busy={form.busy}>
           {event ? "Save the changes" : "Submit the event"}
         </ActionButton>
-        <p className="max-w-[60ch] text-soft">
+        <p className="min-w-60 flex-1 text-sm text-soft">
           {event && event.status !== "pending"
             ? "Your changes appear once we have checked them."
             : "We check your first event before it appears on the site. The next ones appear at once."}
         </p>
+        </div>
       </div>
     </form>
   );
@@ -325,8 +322,8 @@ function NewEvent({ user, ...props }: Props & { user: User }) {
   if (saved) {
     const live = saved.status === "published";
     return (
-      <div className="max-w-[60ch] space-y-6" role="status">
-        <p className="font-display text-[34px] leading-[1.1] font-bold tracking-[-0.02em]">
+      <div className="max-w-[60ch] space-y-6 pt-12" role="status">
+        <p className="font-display text-part-s md:text-part">
           {live ? `${saved.title} is online` : `Thank you, we have received ${saved.title}`}
         </p>
         <p className="text-lg text-soft">

@@ -1,16 +1,19 @@
-import { ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { BookmarkButton } from "@/components/BookmarkButton";
-import { EventRow, Rows } from "@/components/EventRow";
+import { Cards, EventCard } from "@/components/EventCard";
+import { Flag } from "@/components/Flag";
 import { Footer } from "@/components/Footer";
-import { HeroMap } from "@/components/map/HeroMap";
-import { PageHero } from "@/components/PageHero";
+import { Header } from "@/components/Header";
+import { CountryMap } from "@/components/map/CountryMap";
+import { logoSize } from "@/components/Posters";
 import { ReportButton } from "@/components/ReportButton";
-import { Button, Column, SectionTitle } from "@/components/ui";
+import { TypeTag } from "@/components/TypeTag";
+import { Button, Column, pageTitleSize, PartTitle, TEXT_LINK } from "@/components/ui";
 import { getCountries, getEvent, getEvents } from "@/lib/api";
+import { brandOf } from "@/lib/brands";
 import { findCity } from "@/lib/cities";
 import { FORMATS, LEVELS } from "@/lib/filters";
 import {
@@ -21,10 +24,10 @@ import {
   formatTime,
   foundOn,
   isOver,
-  plural,
   toView,
   TYPES,
 } from "@/lib/format";
+import { readPasses } from "@/lib/passes";
 import type { EventDetails } from "@/lib/types";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -62,72 +65,28 @@ function formatLanguage(language: string): string {
     .join(", ");
 }
 
-type Fact = { label: string; value: React.ReactNode; note?: string; read?: string[] };
+type Fact = { label: string; value: string; read?: string };
 
+/** The three facts everyone looks for, even unknown, then what else the organizer said. */
 function facts(event: EventDetails): Fact[] {
   const code = event.country?.code ?? null;
-  const time = formatTime(event.starts_at, code);
-  const online = event.format === "online";
-  const place = [event.venue, event.city, event.country?.name]
-    .filter((part, i, all) => part && all.indexOf(part) === i)
-    .join(", ");
-  const known = <T,>(value: T | null | undefined | "") => value || undefined;
   const price = formatPrice(event);
-  const audience = formatAudience(event);
-  const team = event.team_min || event.team_max;
-  return [
-    {
-      label: "Dates",
-      value: known(event.starts_at && formatLongDates(event.starts_at, event.ends_at, code)),
-      note: time ? `Starts at ${time}, local time` : undefined,
-    },
-    {
-      label: "Registration ends",
-      value: known(
-        event.registration_deadline && formatLongDates(event.registration_deadline, null, code),
-      ),
-    },
-    {
-      label: "Place",
-      value: online ? "Online" : known(place),
-      note: event.format === "hybrid" ? FORMATS.hybrid : undefined,
-      read: ["venue", "city", "format"],
-    },
-    {
-      label: "Price",
-      value: price === "Price not specified" ? undefined : price,
-      note: event.price_includes ?? undefined,
-      read: ["is_free", "price", "price_includes"],
-    },
-    {
-      label: "Who can attend",
-      value: audience === "Audience not specified" ? undefined : audience,
-      read: ["open_to_all", "eligibility"],
-    },
-    ...(team
-      ? [
-          {
-            label: "Team size",
-            value:
-              event.team_min && event.team_max && event.team_min !== event.team_max
-                ? `${event.team_min} to ${event.team_max} people`
-                : plural(team, "person").replace("persons", "people"),
-            read: ["team_min", "team_max"],
-          },
-        ]
-      : []),
-    { label: "Level", value: known(event.level && LEVELS[event.level]), read: ["level"] },
-    {
-      label: "Places",
-      value: known(event.capacity && event.capacity.toLocaleString("en-GB")),
-      read: ["capacity"],
-    },
-    {
-      label: "Language",
-      value: known(event.language && formatLanguage(event.language)),
-      read: ["language"],
-    },
+  const { team_min: from, team_max: to } = event;
+  const team =
+    from && to && from !== to ? `${from} to ${to} people` : `${from ?? to} ${(from ?? to) === 1 ? "person" : "people"}`;
+  const time = formatTime(event.starts_at, code);
+  const rows: [label: string, value: string | null | undefined | false, read?: string][] = [
+    ["Price", price === "Price not specified" ? "Not specified" : price, event.is_free === null ? undefined : "is_free"],
+    ["Level", event.level ? LEVELS[event.level] : "Not specified", "level"],
+    ["Language", event.language ? formatLanguage(event.language) : "Not specified", "language"],
+    ["Starts at", time && `${time}, local time`],
+    ["Format", event.format === "hybrid" && FORMATS.hybrid, "format"],
+    ["Venue", event.format !== "online" && event.venue, "venue"],
+    ["Registration ends", event.registration_deadline && formatLongDates(event.registration_deadline, null, code)],
+    ["Team", from || to ? team : null, "team_min"],
+    ["Places", event.capacity ? event.capacity.toLocaleString("en-GB") : null, "capacity"],
   ];
+  return rows.flatMap(([label, value, read]) => (value ? [{ label, value, read }] : []));
 }
 
 /** Lets search engines show the event with its date and place. */
@@ -162,11 +121,16 @@ function structuredData(event: EventDetails): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");
 }
 
-function titleSize(title: string): string {
-  if (title.length <= 34) return "md:text-[56px] lg:text-[72px]";
-  if (title.length <= 80) return "md:text-[48px]";
-  return "md:text-[34px]";
+function Part({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-3 md:space-y-4">
+      <h2 className="font-display text-part-s md:text-part">{title}</h2>
+      {children}
+    </section>
+  );
 }
+
+const PROSE = "text-base text-soft break-words whitespace-pre-line md:text-[19px] md:leading-7";
 
 export default async function EventPage({ params }: Props) {
   const event = await find((await params).slug);
@@ -175,12 +139,20 @@ export default async function EventPage({ params }: Props) {
   const online = event.format === "online";
   const [countries, near] = await Promise.all([
     getCountries(),
-    country ? getEvents({ country: country.code, page_size: "3" }) : null,
+    country ? getEvents({ country: country.code, page_size: "4" }) : null,
   ]);
-  const others = near?.items.filter((e) => e.id !== event.id).slice(0, 2) ?? [];
+  const others = near?.items.filter((e) => e.id !== event.id).slice(0, 3) ?? [];
   const over = isOver(event);
   const site = event.registration_url ?? event.source_url;
   const source = foundOn(event);
+  const brand = brandOf(event);
+  const logo = brand && logoSize(brand, 34_000, 400);
+  const phoneLogo = brand && logoSize(brand, 11_000, 260);
+  const passes = readPasses(event.price_includes);
+  const audience = formatAudience(event);
+  const rows = facts(event);
+  // Read by a program on the page of the organizer: worth a second look.
+  const toCheck = rows.filter((f) => f.read && event.ai_fields?.includes(f.read) && f.value !== "Not specified");
   const extra = [
     { title: "Prizes", text: event.prizes },
     { title: "Sponsors", text: event.sponsors },
@@ -188,161 +160,188 @@ export default async function EventPage({ params }: Props) {
 
   return (
     <>
-      <PageHero
-        back={
-          country
-            ? { href: `/country/${country.code.toLowerCase()}`, name: country.name }
-            : { href: "/explore", name: "All events" }
-        }
-        map={
-          <HeroMap
-            code={online ? null : (country?.code ?? null)}
-            countries={countries}
-            lifted={!view.cancelled}
-            city={findCity(country?.code ?? null, event.city)}
-            at={0.72}
-          />
-        }
-      >
-        <h1
-          className={`font-display text-[36px] leading-[1.04] font-bold tracking-[-0.02em] text-balance break-words ${titleSize(event.title)}`}
-        >
-          {view.cancelled ? <s>{event.title}</s> : event.title}
-        </h1>
-        <p className="mt-5 text-lg">
-          {view.what}
-          <br />
-          {view.cancelled ? (
-            <strong>Cancelled</strong>
-          ) : (
-            formatLongDates(event.starts_at, event.ends_at, country?.code ?? null)
-          )}
-        </p>
-        {event.status === "to_confirm" && (
-          <p className="mt-3 max-w-[52ch] font-medium">
-            The page that announced this event is gone. Check with the organizer before going.
-          </p>
-        )}
-        {over && !view.cancelled && <p className="mt-3 font-medium">This event is over.</p>}
-        <div className="mt-8 flex flex-wrap gap-2">
-          {view.registerUrl && <Button href={view.registerUrl}>Register</Button>}
-          <BookmarkButton id={event.id} slug={event.slug} />
-        </div>
-      </PageHero>
+      <Header />
       <main id="content">
-        <Column className="grid gap-x-18 gap-y-14 py-16 md:py-24 lg:grid-cols-2">
-          <dl className="self-start border-t border-ink">
-            {facts(event).map(({ label, value, note, read }) => (
-              <div
-                key={label}
-                className="grid grid-cols-[120px_1fr] gap-x-4 border-b border-line py-4 md:grid-cols-[184px_1fr]"
-              >
-                <dt className="text-soft">{label}</dt>
-                <dd className="min-w-0 break-words">
-                  {value ? (
-                    <span className="font-semibold">{value}</span>
-                  ) : (
-                    <span className="text-soft">Not specified</span>
-                  )}
-                  {note && <span className="block text-soft">{note}</span>}
-                  {value && read?.some((field) => event.ai_fields?.includes(field)) && (
-                    <span className="block text-[13px] text-soft">Check on the official site</span>
-                  )}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <div className="min-w-0">
-            <h2 className="mb-6 font-display text-[34px] leading-[1.1] font-bold tracking-[-0.02em] md:text-[48px]">
-              About this event
-            </h2>
-            <p className="max-w-[65ch] text-lg leading-relaxed break-words whitespace-pre-line">
-              {event.description ?? "The organizer has not published a description yet."}
-            </p>
+        <div
+          className={`relative flex flex-col overflow-hidden lg:min-h-[446px] ${brand ? "" : "on-blue bg-dots text-white"}`}
+          style={brand ? { background: brand.plate, color: brand.text } : undefined}
+        >
+          {brand && logo && phoneLogo ? (
+            <div className="grid h-[252px] place-items-center pt-18 lg:absolute lg:inset-y-0 lg:right-[max(48px,calc(50%-672px))] lg:h-auto lg:w-[33.3%] lg:max-w-[480px] lg:pt-[74px]">
+              {/* eslint-disable-next-line @next/next/no-img-element -- already at the right size */}
+              <img src={`/logos/${brand.logo}`} alt="" {...phoneLogo} className="lg:hidden" />
+              {/* eslint-disable-next-line @next/next/no-img-element -- already at the right size */}
+              <img src={`/logos/${brand.logo}`} alt="" {...logo} className="hidden h-auto max-w-full lg:block" />
+            </div>
+          ) : country && !online ? (
+            <CountryMap
+              code={country.code}
+              countries={countries}
+              look="blue"
+              height={446}
+              at={{ x: 1130, y: 238 }}
+              room={{ width: 480, height: 330 }}
+              city={findCity(country.code, event.city)}
+            />
+          ) : (
+            <div className="relative h-[230px] lg:absolute lg:inset-0 lg:h-auto">
+              {/* eslint-disable-next-line @next/next/no-img-element -- an SVG has nothing to optimize */}
+              <img
+                src="/brand/globe.svg"
+                alt=""
+                width={1360}
+                height={1360}
+                className="absolute top-24 left-1/2 w-[640px] max-w-none -translate-x-1/2 rounded-full shadow-globe lg:top-28 lg:left-[78%] lg:w-[760px]"
+              />
+            </div>
+          )}
+          <Column className="pointer-events-none relative my-auto pt-5 pb-8 *:pointer-events-auto lg:pt-[130px] lg:pb-14">
+            <div className="lg:max-w-[57%]">
+              <TypeTag type={event.type} />
+              <h1 className={`mt-3 font-display text-balance break-words lg:mt-5 ${pageTitleSize(event.title)}`}>
+                {view.cancelled ? <s>{event.title}</s> : event.title}
+              </h1>
+              <p className="mt-3 flex items-center gap-2.5 text-base lg:mt-5 lg:text-[19px] lg:leading-7">
+                <Flag code={view.countryCode} className="w-[26px]" />
+                {view.place}
+              </p>
+              {event.status === "to_confirm" && (
+                <p className="mt-4 max-w-[52ch] text-base font-medium">
+                  The page that announced this event is gone. Check with the organizer before going.
+                </p>
+              )}
+            </div>
+          </Column>
+        </div>
+        <Column className="grid gap-x-16 gap-y-11 pt-7 md:pt-14 lg:grid-cols-[minmax(0,1fr)_minmax(340px,408px)]">
+          <aside className="lg:order-last">
+            <div className="space-y-4 md:space-y-5 md:rounded-panel md:bg-pale md:p-7 lg:sticky lg:top-28">
+              <p className="font-display text-part-s md:text-part">
+                {view.cancelled
+                  ? "Cancelled"
+                  : event.starts_at
+                    ? formatLongDates(event.starts_at, event.ends_at, country?.code ?? null)
+                    : "Dates not announced yet"}
+              </p>
+              {over && !view.cancelled && <p className="text-base font-medium">This event is over</p>}
+              <dl className="space-y-4 md:space-y-5">
+                {rows.map(({ label, value }) => (
+                  <div key={label} className="flex justify-between gap-6">
+                    <dt className="shrink-0 text-base text-soft">{label}</dt>
+                    <dd
+                      className={`min-w-0 text-right leading-6 break-words ${value === "Not specified" ? "text-soft" : "font-medium"}`}
+                    >
+                      {value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {toCheck.length > 0 && (
+                <p className="text-sm text-soft">
+                  To check on the official site: {toCheck.map((f) => f.label.toLowerCase()).join(", ")}
+                </p>
+              )}
+              {view.registerUrl && (
+                <Button href={view.registerUrl} className="w-full">
+                  Register
+                </Button>
+              )}
+              <BookmarkButton id={event.id} slug={event.slug} />
+              <ReportButton id={event.id} slug={event.slug} />
+            </div>
+          </aside>
+          <div className="min-w-0 space-y-11 md:space-y-12">
+            <Part title="About this event">
+              <p className={PROSE}>
+                {event.description ?? "The organizer has not published a description yet."}
+              </p>
+              {event.tags.length > 0 && (
+                <ul aria-label="Topics" className="flex flex-wrap gap-2">
+                  {event.tags.map((tag) => (
+                    <li key={tag.slug}>
+                      <Link
+                        href={`/explore?tags=${tag.slug}`}
+                        className="block rounded-full bg-pale px-4 py-2 font-medium transition-colors duration-150 hover:bg-window"
+                      >
+                        {tag.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Part>
+            {passes.length > 0 ? (
+              <Part title="Passes">
+                <ul className="grid gap-3 sm:grid-cols-2 md:gap-4">
+                  {passes.map(({ name, text }) => (
+                    <li key={name} className="rounded-card border border-line p-6">
+                      <h3 className="text-[17px] leading-6 font-semibold tracking-[-0.01em]">{name}</h3>
+                      <p className="mt-2 text-base text-soft">{text}</p>
+                    </li>
+                  ))}
+                </ul>
+              </Part>
+            ) : (
+              event.price_includes && (
+                <Part title="What is included">
+                  <p className={PROSE}>{event.price_includes}</p>
+                </Part>
+              )
+            )}
+            <Part title="Who can attend">
+              <p className={PROSE}>
+                {audience === "Audience not specified" ? "The organizer does not say" : audience}
+              </p>
+            </Part>
             {extra.map(({ title, text }) => (
-              <div key={title} className="mt-8">
-                <h3 className="font-display text-2xl font-bold tracking-[-0.01em]">{title}</h3>
-                <p className="mt-1 max-w-[65ch] break-words whitespace-pre-line">{text}</p>
-              </div>
+              <Part key={title} title={title}>
+                <p className={PROSE}>{text}</p>
+              </Part>
             ))}
-            {event.organizer_name && (
-              <p className="mt-8 text-soft">
-                Organized by{" "}
-                {event.organizer_id ? (
-                  <Link
-                    href={`/organizer/${event.organizer_id}`}
-                    className="text-ink underline underline-offset-4"
-                  >
+            <Part title="Organized by">
+              <p className={PROSE}>
+                {event.organizer_name && event.organizer_id ? (
+                  <Link href={`/organizer/${event.organizer_id}`} className="underline-offset-4 hover:underline">
                     {event.organizer_name}
                   </Link>
                 ) : (
-                  event.organizer_name
+                  (event.organizer_name ?? "Not specified")
                 )}
               </p>
-            )}
-            {event.tags.length > 0 && (
-              <p className="mt-2 text-soft">
-                Topics:{" "}
-                {event.tags.map((tag, i) => (
-                  <span key={tag.slug}>
-                    {i > 0 && ", "}
-                    <Link
-                      href={`/explore?tags=${tag.slug}`}
-                      className="text-ink underline underline-offset-4"
-                    >
-                      {tag.name}
-                    </Link>
-                  </span>
-                ))}
-              </p>
-            )}
-            <div className="mt-6 flex flex-wrap items-center gap-x-8 font-medium">
-              {site && (
-                <a
-                  href={site}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex min-h-11 items-center gap-2 underline underline-offset-4"
-                >
-                  Official site
-                  <ExternalLink size={16} strokeWidth={1.75} aria-hidden />
-                </a>
-              )}
-              <ReportButton id={event.id} slug={event.slug} />
-            </div>
-            {source && (
-              <p className="mt-2 text-soft">
-                Found on{" "}
-                <a
-                  href={source.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-ink underline underline-offset-4"
-                >
-                  {source.name}
-                </a>
-              </p>
-            )}
+              <div className="flex flex-wrap gap-x-8">
+                {site && (
+                  <a href={site} target="_blank" rel="noopener noreferrer" className={`${TEXT_LINK} py-2`}>
+                    Official site
+                  </a>
+                )}
+                {source && (
+                  <a href={source.url} target="_blank" rel="noopener noreferrer" className={`${TEXT_LINK} py-2`}>
+                    Found on {source.name}
+                  </a>
+                )}
+              </div>
+            </Part>
           </div>
         </Column>
-        {country && others.length > 0 && (
-          <section className="bg-sea py-16 md:py-24">
-            <Column>
-              <SectionTitle>Also in {country.name}</SectionTitle>
-              <Rows>
-                {others.map((e) => (
-                  <EventRow key={e.id} event={toView(e)} lead="date" />
-                ))}
-              </Rows>
-              <Button
-                href={`/country/${country.code.toLowerCase()}`}
-                className="mt-10 max-w-full md:mt-14"
+        <Column className="pt-16 pb-14 md:pt-22 md:pb-24">
+          {country && others.length > 0 && (
+            <>
+              <PartTitle
+                link={{
+                  href: `/country/${country.code.toLowerCase()}`,
+                  name: `See all events in ${country.name}`,
+                }}
               >
-                See all events in {country.name}
-              </Button>
-            </Column>
-          </section>
-        )}
+                Also in {country.name}
+              </PartTitle>
+              <Cards>
+                {others.map((e) => (
+                  <EventCard key={e.id} event={toView(e)} />
+                ))}
+              </Cards>
+            </>
+          )}
+        </Column>
       </main>
       <Footer />
       <script

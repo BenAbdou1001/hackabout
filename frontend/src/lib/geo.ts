@@ -225,33 +225,24 @@ export function drawWindow(view: View, width: number, height: number, tolerance 
   return [...shapes.values()].sort((a, b) => b.area - a.area);
 }
 
-const silhouettes = new Map<string, string | null>();
+/** A place of the Earth, on a view. */
+export const locate = (view: View, lon: number, lat: number): Point =>
+  project([lon, lat], view)[0]!;
 
-/** Outline of a country, centered in a square. */
-export function silhouette(code: string, size: number): string | null {
-  const key = `${code}:${size}`;
-  const known = silhouettes.get(key);
+const spots = new Map<string, { lon: number; lat: number } | null>();
+
+/** The heart of a country, where its pin goes. */
+export function spotOf(code: string): { lon: number; lat: number } | null {
+  const known = spots.get(code);
   if (known !== undefined) return known;
-  const found = heart(code);
-  const view = viewOf(code, size, size, 1);
-  const d =
-    found && view
-      ? found.rings.map((r) => toPath(simplify(project(r.flat, view), 0.25))).join("")
-      : null;
-  silhouettes.set(key, d);
-  return d;
-}
-
-/** The whole world, for online events. */
-export function worldSilhouette(size: number): string {
-  const key = `world:${size}`;
-  const known = silhouettes.get(key);
-  if (known) return known;
-  const view: View = { lon: 0, lat: 20, zoom: size / (360 * Math.cos(rad(20))), x: size / 2, y: size / 2 };
-  const d = RINGS.map(({ flat }) => project(flat, view))
-    .filter((points) => area(points) > 0.6)
-    .map((points) => toPath(simplify(points, 0.3)))
-    .join("");
-  silhouettes.set(key, d);
-  return d;
+  const main = heart(code)?.rings[0];
+  let spot: { lon: number; lat: number } | null = null;
+  if (main) {
+    const lat = (main.box[1] + main.box[3]) / 2;
+    const zoom = 200 / Math.max(main.box[2] - main.box[0], main.box[3] - main.box[1]);
+    const at = labelSpot(simplify(project(main.flat, { lon: 0, lat, zoom, x: 0, y: 0 }), 1));
+    if (at) spot = { lon: at.x / (Math.cos(rad(lat)) * zoom), lat: lat - at.y / zoom };
+  }
+  spots.set(code, spot);
+  return spot;
 }

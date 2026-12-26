@@ -38,13 +38,13 @@ export function LoginForm({
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <Message>{form.message || notice}</Message>
       {google && (
         <>
           <a
             href={`/api/auth/google?next=${encodeURIComponent(target)}`}
-            className="flex h-11 items-center justify-center rounded-lg border border-ink bg-white font-medium transition duration-150 hover:bg-hover active:scale-[0.98]"
+            className="flex h-[46px] items-center justify-center rounded-full border border-line bg-white font-medium transition duration-150 hover:bg-hover active:scale-[0.98]"
           >
             Continue with Google
           </a>
@@ -86,13 +86,13 @@ export function LoginForm({
         </ActionButton>
       </form>
       <div className="flex flex-wrap justify-between gap-x-6 font-medium">
-        <Link href={other} className="flex min-h-11 items-center underline underline-offset-4">
+        <Link href={other} className="flex items-center py-1 text-blue underline-offset-4 hover:underline">
           {create ? "I already have an account" : "Create an account"}
         </Link>
         {!create && (
           <Link
             href="/forgot-password"
-            className="flex min-h-11 items-center underline underline-offset-4"
+            className="flex items-center py-1 text-blue underline-offset-4 hover:underline"
           >
             Forgotten password
           </Link>

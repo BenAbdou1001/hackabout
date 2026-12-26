@@ -12,7 +12,7 @@ export default async function LoginPage({
 }) {
   const { next, error } = await searchParams;
   return (
-    <AuthShell title="Log in" code="DZ">
+    <AuthShell title="Log in">
       <LoginForm
         next={next}
         google={await hasGoogle()}

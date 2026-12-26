@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Confirm your email", robots: { index
 
 export default function Page() {
   return (
-    <AuthShell title="Confirm your email" code="IN">
+    <AuthShell title="Confirm your email">
       <VerifyEmail />
     </AuthShell>
   );

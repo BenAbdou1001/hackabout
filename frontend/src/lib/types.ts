@@ -85,6 +85,7 @@ export type Notification = {
 /** An event ready to be displayed: every text is final. */
 export type EventView = {
   slug: string;
+  type: string;
   title: string;
   countryCode: string | null;
   online: boolean;
@@ -93,8 +94,12 @@ export type EventView = {
   /** Without the day of the week: "14 Jan". */
   days: string;
   what: string;
+  /** The city alone: "Oran". */
   where: string;
-  audience: string;
+  /** "Oran, Algeria". */
+  place: string;
   price: string;
+  /** Price for a card, null when unknown. */
+  cost: string | null;
   registerUrl: string | null;
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu as MenuIcon, X } from "lucide-react";
+import { X } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
 import { useSession } from "./Session";
@@ -11,7 +11,7 @@ export function Menu({ links }: { links: { href: string; name: string }[] }) {
   const close = () => dialog.current?.close();
   const { user } = useSession();
   const logout = useLogout();
-  const all = [...links, ...(user ? ACCOUNT_LINKS : [{ href: "/login", name: "Login" }])];
+  const all = [...links, ...(user ? ACCOUNT_LINKS : [{ href: "/login", name: "Log in" }])];
   return (
     <div className="flex items-center gap-1 md:hidden">
       {user && <BellLink />}
@@ -19,9 +19,11 @@ export function Menu({ links }: { links: { href: string; name: string }[] }) {
         type="button"
         aria-label="Open the menu"
         onClick={() => dialog.current?.showModal()}
-        className="-mr-2.5 grid size-11 place-items-center"
+        className="grid size-11 place-items-center rounded-full"
       >
-        <MenuIcon size={24} strokeWidth={1.75} />
+        <svg width={24} height={24} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
+          <path d="M4 8h16M4 16h16" />
+        </svg>
       </button>
       <dialog
         ref={dialog}
@@ -44,7 +46,7 @@ export function Menu({ links }: { links: { href: string; name: string }[] }) {
                 key={link.href}
                 href={link.href}
                 onClick={close}
-                className="px-3 py-2.5 font-display text-2xl font-bold"
+                className="px-3 py-2.5 font-display text-part-s"
               >
                 {link.name}
               </Link>
@@ -56,7 +58,7 @@ export function Menu({ links }: { links: { href: string; name: string }[] }) {
                   close();
                   void logout();
                 }}
-                className="px-3 py-2.5 text-left font-display text-2xl font-bold"
+                className="px-3 py-2.5 text-left font-display text-part-s"
               >
                 Log out
               </button>

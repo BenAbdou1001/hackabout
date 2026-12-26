@@ -90,7 +90,7 @@ function List({ page, set }: { page: Page; set: (page: Page) => void }) {
         </ActionButton>
       )}
       <Message>{error}</Message>
-      <ul className="border-t border-ink">
+      <ul className="border-t border-line">
         {page.items.map((n) => (
           <li key={n.id} className="border-b border-line">
             <Link
@@ -100,10 +100,10 @@ function List({ page, set }: { page: Page; set: (page: Page) => void }) {
             >
               <span className="min-w-0">
                 <span
-                  className={`block font-display text-xl leading-tight tracking-[-0.01em] break-words underline-offset-4 group-hover:underline ${n.read_at ? "font-bold text-soft" : "font-bold"}`}
+                  className={`block text-xl leading-[26px] tracking-[-0.01em] break-words underline-offset-4 group-hover:underline ${n.read_at ? "font-medium text-soft" : "font-semibold"}`}
                 >
                   {!n.read_at && (
-                    <span className="mr-2 rounded bg-ink px-1.5 py-0.5 align-middle font-sans text-[11px] text-white">
+                    <span className="mr-2 rounded-full bg-blue px-2 py-0.5 align-middle text-[13px] font-medium text-white">
                       New
                     </span>
                   )}

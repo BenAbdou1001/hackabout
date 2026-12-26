@@ -1,24 +1,57 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-schibsted), system-ui, -apple-system, sans-serif;
-  --font-display: var(--font-schibsted), system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-geist), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-newsreader), Georgia, serif;
 
-  --color-ink: #0a0a0a;
-  --color-ink-hover: #262626;
-  --color-soft: #525252;
-  --color-faint: #6b6b6b;
-  --color-sea: #dde2e0;
-  --color-seam: #a9b1ae;
-  --color-night: #141615;
-  --color-line: #d4d4d4;
-  --color-hover: #e8e8e8;
-  --color-picked: #0a0a0a;
+  --color-blue: #2457f5;
+  --color-blue-hover: #1c48db;
+  --color-ink: #101828;
+  --color-ink-hover: #273247;
+  --color-soft: #475467;
+  --color-faint: #667085;
+  --color-pale: #edf2fc;
+  --color-window: #e3eaff;
+  --color-line: #e4e7ec;
+  --color-field: #8a94a6;
+  --color-hover: #edf2fc;
+  --color-alert: #94284a;
 
-  --shadow-panel: 0 8px 24px rgb(0 0 0 / 0.12);
+  /* Maps: the sea is pale, the land a little darker. */
+  --color-sea: #edf2fc;
+  --color-land: #c9d5ec;
+  --color-seam: #edf2fc;
+  --color-picked: #101828;
 
-  /* Wide enough for the footer map to sit next to its text. */
-  --breakpoint-wide: 85rem;
+  /* The five sizes of the display serif, with their phone version. */
+  --text-hero: 84px;
+  --text-hero--line-height: 86px;
+  --text-hero--letter-spacing: -0.035em;
+  --text-page: 56px;
+  --text-page--line-height: 60px;
+  --text-page--letter-spacing: -0.03em;
+  --text-page-s: 36px;
+  --text-page-s--line-height: 40px;
+  --text-page-s--letter-spacing: -0.03em;
+  --text-part: 42px;
+  --text-part--line-height: 48px;
+  --text-part--letter-spacing: -0.025em;
+  --text-part-s: 31px;
+  --text-part-s--line-height: 34px;
+  --text-part-s--letter-spacing: -0.025em;
+  --text-sub: 29px;
+  --text-sub--line-height: 32px;
+  --text-sub--letter-spacing: -0.025em;
+
+  --radius-card: 20px;
+  --radius-panel: 24px;
+  --radius-poster: 26px;
+
+  --shadow-nav: 0 8px 28px rgb(8 20 77 / 0.18);
+  --shadow-search: 0 8px 24px rgb(8 20 77 / 0.18);
+  --shadow-chip: 0 4px 16px rgb(15 23 41 / 0.12);
+  --shadow-panel: 0 8px 28px rgb(8 20 77 / 0.18);
+  --shadow-globe: 0 -10px 70px rgb(8 20 77 / 0.28);
 }
 
 @layer base {
@@ -27,14 +60,17 @@
   }
   body {
     font-size: 15px;
-    line-height: 1.6;
+    line-height: 22px;
   }
   :focus-visible {
     outline: 2px solid var(--color-ink);
     outline-offset: 2px;
   }
-  .bg-night :focus-visible {
+  .on-blue :focus-visible {
     outline-color: #fff;
+  }
+  .on-blue .on-white :focus-visible {
+    outline-color: var(--color-ink);
   }
   button {
     cursor: pointer;
@@ -64,10 +100,6 @@
 .piece-up {
   animation: piece-up 400ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
-/* Heroes: the country rises when the page opens, a moment after the map. */
-.piece-late {
-  animation-delay: 250ms;
-}
 .piece-down {
   animation: piece-up 250ms ease-out reverse both;
 }
@@ -81,13 +113,13 @@
     transform: none;
     fill: var(--tone);
     stroke-opacity: 0;
-    filter: drop-shadow(0 0 0 rgb(10 20 16 / 0));
+    filter: drop-shadow(0 0 0 rgb(8 20 77 / 0));
   }
   to {
     transform: translateY(var(--rise)) scale(var(--grow));
     fill: var(--color-picked);
     stroke-opacity: 1;
-    filter: drop-shadow(0 var(--drop) var(--blur) rgb(10 20 16 / 0.4));
+    filter: drop-shadow(0 var(--drop) var(--blur) rgb(8 20 77 / 0.4));
   }
 }
 
@@ -108,24 +140,29 @@
   }
 }
 
-/* The logo: 40 pictures of one turn of the globe, loaded on the first hover only. */
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .logo:hover .logo-spin {
-    background: url("/brand/spin.webp") 0 0 / 4000% 100%;
-    animation: logo-spin 2.8s steps(40, jump-none) infinite;
+/* The blue of the brand, with its large soft dots. */
+@utility bg-dots {
+  background: var(--color-blue) url("/brand/dots.webp") top center / max(1440px, 100%) auto no-repeat;
+}
+
+/* The menu and the globe arrive once, when the home page opens. */
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
-  /* The still globe leaves only once the turning one is there. */
-  .logo:hover .logo-mark {
-    animation: logo-hide 0s 0.35s forwards;
+  .pop {
+    animation: pop 450ms cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
+    animation-delay: calc(500ms + var(--turn, 0) * 90ms);
   }
 }
-@keyframes logo-spin {
-  to {
-    background-position-x: 100%;
+@keyframes rise {
+  from {
+    transform: translateY(80px);
   }
 }
-@keyframes logo-hide {
-  to {
+@keyframes pop {
+  from {
     opacity: 0;
+    transform: scale(0.8);
   }
 }

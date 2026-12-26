@@ -277,7 +277,7 @@ def web_url(value: str) -> str:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="hackglobe", description="HackGlobe administration")
+    parser = argparse.ArgumentParser(prog="hackglobe", description="Hackabout administration")
     commands = parser.add_subparsers(required=True, metavar="command")
 
     def add(name: str, handler, help_: str, *ids: str) -> argparse.ArgumentParser:

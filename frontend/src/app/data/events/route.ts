@@ -1,21 +1,19 @@
 import { NextResponse } from "next/server";
-import { getEvents } from "@/lib/api";
-import { toApiParams } from "@/lib/filters";
+import { readFilters } from "@/lib/filters";
 import { toView } from "@/lib/format";
-import { PAGE_SIZE } from "@/lib/regions";
+import { listEvents } from "@/lib/listing";
+import { PAGE_SIZES } from "@/lib/regions";
 
-/** Next rows of a list: same address as the page, plus `page`. */
+/** Next cards of a list: same address as the page, plus `page` and `size`. */
 export async function GET(request: Request) {
   const query = Object.fromEntries(new URL(request.url).searchParams);
   const page = Number(query.page);
-  if (!Number.isInteger(page) || page < 1 || page > 10_000) {
+  const size = Number(query.size);
+  if (!Number.isInteger(page) || page < 1 || page > 10_000 || !PAGE_SIZES.includes(size)) {
     return NextResponse.json({ error: "Unknown page" }, { status: 400 });
   }
-  const params = toApiParams(query);
-  params.set("page", String(page));
-  params.set("page_size", String(PAGE_SIZE));
   try {
-    const { items } = await getEvents(params);
+    const { items } = await listEvents(readFilters(query), page, size);
     return NextResponse.json(items.map((e) => toView(e)));
   } catch (error) {
     console.error(error);

@@ -44,7 +44,7 @@ function Row({ event, onChange }: { event: MyEvent; onChange: (event: MyEvent | 
   return (
     <li className="grid gap-x-8 gap-y-4 border-b border-line py-6 md:grid-cols-[1fr_auto]">
       <div className="min-w-0">
-        <h2 className="font-display text-[26px] leading-[1.2] font-bold tracking-[-0.01em] break-words">
+        <h2 className="font-display text-sub break-words">
           {isPublic ? (
             <Link href={`/event/${event.slug}`} className="underline-offset-4 hover:underline">
               {event.title}
@@ -76,10 +76,10 @@ function Row({ event, onChange }: { event: MyEvent; onChange: (event: MyEvent | 
       <dialog
         ref={dialog}
         aria-label={withdraw ? "Delete this event" : "Cancel this event"}
-        className="m-auto w-[440px] max-w-[calc(100vw-2rem)] rounded-xl bg-white shadow-panel backdrop:bg-ink/40"
+        className="m-auto w-[440px] max-w-[calc(100vw-2rem)] rounded-panel bg-white shadow-panel backdrop:bg-ink/40"
       >
         <div className="space-y-5 p-6">
-          <h2 className="font-display text-[26px] leading-[1.2] font-bold tracking-[-0.01em]">
+          <h2 className="font-display text-sub">
             {withdraw ? "Delete" : "Cancel"} {event.title}?
           </h2>
           <p>
@@ -113,7 +113,7 @@ function List({ events, set }: { events: MyEvent[]; set: (events: MyEvent[]) => 
           You have not submitted an event yet. It takes a few minutes, and it is free.
         </p>
       ) : (
-        <ul className="border-t border-ink">
+        <ul className="border-t border-line">
           {events.map((event) => (
             <Row
               key={event.id}

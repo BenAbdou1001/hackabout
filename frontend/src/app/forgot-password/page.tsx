@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Forgotten password", robots: { index
 
 export default function Page() {
   return (
-    <AuthShell title="Forgotten password" code="BR">
+    <AuthShell title="Forgotten password">
       <ForgotPasswordForm />
     </AuthShell>
   );

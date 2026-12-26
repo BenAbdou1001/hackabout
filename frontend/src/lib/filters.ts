@@ -3,7 +3,7 @@ import type { CountryWithCount, Tag } from "./types";
 import { TYPES } from "./format";
 
 export type Option = { value: string; label: string };
-export type Group = { key: string; label: string; options: Option[]; multiple?: boolean };
+export type Group = { key: string; label: string; options: Option[]; multiple?: boolean; required?: boolean };
 export type SearchParams = Record<string, string | string[] | undefined>;
 
 export const LEVELS: Record<string, string> = {
@@ -67,7 +67,42 @@ export function filterGroups(tags: Tag[], countries?: CountryWithCount[]): Group
     multiple: true,
     options: tags.map((t) => ({ value: t.slug, label: t.name })),
   };
-  return [...where, type, price, topics, level, format, audience];
+  return countries
+    ? [...where, type, price, topics, level, format, audience]
+    : [type, price, format, topics, level, audience];
+}
+
+/** Distances of "Near me", in kilometers. */
+export const DISTANCES = [25, 50, 100, 250, 500];
+export const DISTANCE = 50;
+
+export function readDistance(value: string | undefined): number {
+  return DISTANCES.includes(Number(value)) ? Number(value) : DISTANCE;
+}
+
+export const WITHIN: Group = {
+  key: "within",
+  label: "Distance",
+  required: true,
+  options: DISTANCES.map((km) => ({ value: String(km), label: `Within ${km} km` })),
+};
+
+const KEYS = ["near", "within", "region", "country", "type", "price", "tags", "level", "format", "audience", "q", "from", "to"];
+
+/** Only the filters we know, as they are in the address. */
+export function readFilters(params: SearchParams): Record<string, string> {
+  const found = Object.fromEntries(
+    KEYS.flatMap((key) => {
+      const text = first(params[key]);
+      return text ? [[key, text]] : [];
+    }),
+  );
+  // Around a city, the region and the country say nothing more.
+  if (found.near) {
+    delete found.region;
+    delete found.country;
+  } else delete found.within;
+  return found;
 }
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);

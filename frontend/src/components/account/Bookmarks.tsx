@@ -4,7 +4,7 @@ import { useState } from "react";
 import { api, ApiError } from "@/lib/client";
 import { isOver, toView } from "@/lib/format";
 import type { EventDetails } from "@/lib/types";
-import { EventRow, Rows } from "../EventRow";
+import { Cards, EventCard } from "../EventCard";
 import { Message } from "../fields";
 import { useSession } from "../Session";
 import { ActionButton, Button } from "../ui";
@@ -24,11 +24,11 @@ function List({ events, set }: { events: EventDetails[]; set: (e: EventDetails[]
     }
   };
   const row = (event: EventDetails) => (
-    <EventRow key={event.id} event={toView(event)}>
-      <ActionButton look="secondary" className="relative" onClick={() => remove(event.id)}>
+    <EventCard key={event.id} event={toView(event)}>
+      <ActionButton look="secondary" className="w-full" onClick={() => remove(event.id)}>
         Remove
       </ActionButton>
-    </EventRow>
+    </EventCard>
   );
   if (events.length === 0) {
     return (
@@ -45,11 +45,11 @@ function List({ events, set }: { events: EventDetails[]; set: (e: EventDetails[]
   return (
     <>
       <Message>{error}</Message>
-      <Rows>{events.filter((e) => !isOver(e)).map(row)}</Rows>
+      <Cards>{events.filter((e) => !isOver(e)).map(row)}</Cards>
       {past.length > 0 && (
         <>
-          <h2 className="mt-16 mb-8 font-display text-[34px] font-bold tracking-[-0.02em]">Past</h2>
-          <Rows>{past.map(row)}</Rows>
+          <h2 className="mt-14 mb-6 font-display text-part-s md:text-part">Past</h2>
+          <Cards>{past.map(row)}</Cards>
         </>
       )}
     </>

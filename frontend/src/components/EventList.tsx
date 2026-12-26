@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { EventView } from "@/lib/types";
-import { EventRow, Rows } from "./EventRow";
+import { Cards, EventCard } from "./EventCard";
 import { ActionButton } from "./ui";
 
 /** Rows of events, with the next ones on demand. */
@@ -10,13 +10,21 @@ export function EventList({
   first,
   total,
   query,
-  lead,
+  size,
+  columns,
+  local,
+  children,
 }: {
   first: EventView[];
   total: number;
   /** Filters of the list, as in the address of the page. */
   query: string;
-  lead?: "flag" | "date";
+  /** Cards of one page. */
+  size: number;
+  columns?: 2 | 3;
+  local?: boolean;
+  /** Next to "Load more". */
+  children?: React.ReactNode;
 }) {
   const [events, setEvents] = useState(first);
   const [page, setPage] = useState(1);
@@ -25,7 +33,7 @@ export function EventList({
   const more = async () => {
     setState("loading");
     try {
-      const response = await fetch(`/data/events?${query}&page=${page + 1}`);
+      const response = await fetch(`/data/events?${query}&size=${size}&page=${page + 1}`);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const next: EventView[] = await response.json();
       // The list may have moved since the first page: never show an event twice.
@@ -40,23 +48,29 @@ export function EventList({
     }
   };
 
+  const left = page * size < total;
   return (
     <>
-      <Rows>
+      <Cards columns={columns}>
         {events.map((event) => (
-          <EventRow key={event.slug} event={event} lead={lead} />
+          <EventCard key={event.slug} event={event} local={local} />
         ))}
-      </Rows>
-      {page * 20 < total && (
-        <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 md:mt-14">
-          <ActionButton onClick={more} busy={state === "loading"}>
-            Load more
-          </ActionButton>
-          <p className="text-soft" role="status">
-            {state === "failed"
-              ? "These events did not load. Try again."
-              : `${events.length} of ${total.toLocaleString("en-GB")} events`}
-          </p>
+      </Cards>
+      {(left || children) && (
+        <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 md:mt-7">
+          {left && (
+            <>
+              <ActionButton look="secondary" onClick={more} busy={state === "loading"} className="max-md:w-full">
+                Load more
+              </ActionButton>
+              <p className="text-sm text-soft max-md:w-full max-md:text-center" role="status">
+                {state === "failed"
+                  ? "These events did not load. Try again."
+                  : `${events.length} of ${total.toLocaleString("en-GB")} events`}
+              </p>
+            </>
+          )}
+          {children}
         </div>
       )}
     </>

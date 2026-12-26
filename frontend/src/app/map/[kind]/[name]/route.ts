@@ -1,37 +1,22 @@
-import { getCountries } from "@/lib/api";
-import {
-  footerPicture,
-  piecePicture,
-  windowPicture,
-  worldPicture,
-} from "@/lib/pictures";
+import { readDistance } from "@/lib/filters";
+import { areaPicture, cityPicture } from "@/lib/pictures";
 
-async function draw(kind: string, name: string, query: URLSearchParams): Promise<string | null> {
-  if (kind === "footer") return footerPicture();
-  if (kind === "piece" && !query.has("tone")) return piecePicture(name);
-  if (!["window", "piece", "world"].includes(kind)) return null;
-  // Without the API the map is still useful, only without its tones.
-  const countries = await getCountries().catch(() => []);
-  const counts = new Map(countries.map((c) => [c.code, c.upcoming_events]));
-  if (kind === "world") return worldPicture(counts);
-  if (kind === "piece") return piecePicture(name, counts);
-  return windowPicture(
-    name,
-    query.get("size") === "large" ? "large" : "small",
-    counts,
-    query.has("night"),
-  );
-}
-
-/** /map/window/DZ?size=large, /map/piece/DZ, /map/world/flat, /map/footer/americas */
+/** /map/area/world, /map/area/DZ, /map/city/FR?at=2.35,48.85&km=50 */
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ kind: string; name: string }> },
 ) {
   const { kind, name } = await params;
-  const svg = await draw(kind, name, new URL(request.url).searchParams);
+  const query = new URL(request.url).searchParams;
+  const [lon = NaN, lat = NaN] = (query.get("at") ?? "").split(",").map(Number);
+  const svg =
+    kind === "area"
+      ? areaPicture(name)
+      : kind === "city"
+        ? cityPicture(name, lon, lat, readDistance(query.get("km") ?? undefined))
+        : null;
   if (!svg) return new Response("Not found", { status: 404 });
   return new Response(svg, {
-    headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=300" },
+    headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" },
   });
 }

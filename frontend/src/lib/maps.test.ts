@@ -13,9 +13,10 @@ import {
   ZONES,
   zoomAt,
 } from "@/components/map/world";
-import { drawWindow, silhouette, simplify, viewOf } from "./geo";
-import { piecePicture } from "./pictures";
-import { countriesOf } from "./regions";
+import { drawWindow, locate, simplify, spotOf, viewOf } from "./geo";
+import { AREA, areaView } from "./areas";
+import { areaPicture, cityPicture } from "./pictures";
+import { countriesOf, REGIONS } from "./regions";
 import { tone, TONES } from "./tones";
 
 const size = { width: 390, height: 440 };
@@ -94,8 +95,8 @@ describe("map view", () => {
 
 describe("drawing", () => {
   it("knows every country of the map", () => {
-    expect(pieces.filter((p) => !p.d || !silhouette(p.code, 104)).map((p) => p.code)).toEqual([]);
-    expect(silhouette("ZZ", 104)).toBeNull();
+    expect(pieces.filter((p) => !p.d || !spotOf(p.code)).map((p) => p.code)).toEqual([]);
+    expect(spotOf("ZZ")).toBeNull();
   });
 
   it("frames the main land of a country, with what is near", () => {
@@ -111,10 +112,28 @@ describe("drawing", () => {
     expect(codes).toEqual(expect.arrayContaining(["DZ", "TN", "MA"]));
   });
 
-  it("draws a piece for every country code, even without a shape on the map", () => {
-    expect(piecePicture("DZ")).not.toBe(piecePicture("WORLD"));
-    expect(piecePicture("RE")).toBe(piecePicture("WORLD"));
-    expect(piecePicture("nope")).toBeNull();
+  it("puts the pin of a country inside it", () => {
+    const spot = spotOf("DZ")!;
+    expect(spot.lon).toBeGreaterThan(-3);
+    expect(spot.lon).toBeLessThan(8);
+    expect(spot.lat).toBeGreaterThan(22);
+    expect(spot.lat).toBeLessThan(35);
+    const view = areaView("DZ")!;
+    const [x, y] = locate(view, spot.lon, spot.lat);
+    expect(x).toBeGreaterThan(0);
+    expect(x).toBeLessThan(AREA.width);
+    expect(y).toBeGreaterThan(0);
+    expect(y).toBeLessThan(AREA.height);
+  });
+
+  it("draws the maps next to the lists", () => {
+    for (const key of ["world", ...REGIONS.map((r) => r.id), "DZ"]) {
+      expect(areaPicture(key), key).toContain("<path");
+    }
+    expect(areaPicture("nope")).toBeNull();
+    expect(cityPicture("FR", 2.35, 48.85, 50)).toContain("<path");
+    expect(cityPicture("FR", NaN, 48.85, 50)).toBeNull();
+    expect(cityPicture("<x>", 2.35, 48.85, 50)).toBeNull();
   });
 
   it("keeps the corners when simplifying", () => {

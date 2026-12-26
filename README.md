@@ -1,4 +1,4 @@
-# HackGlobe
+# Hackabout
 
 A platform to discover tech events by country (hackathons, conferences, meetups, CTFs...),
 all over the world. Pilot country: Algeria.
@@ -36,14 +36,18 @@ The logos of the featured events, in `frontend/public/logos/`, belong to their o
 
 | Page | Address |
 | --- | --- |
-| Home, map of the world | `/` |
-| Every event, with filters | `/explore` |
+| Home | `/` |
+| Every event, with filters, or around a city | `/explore`, `/explore?near=FR-Paris&within=50` |
+| Map of the world | `/map` |
 | Country, event, organizer | `/country/dz`, `/event/{slug}`, `/organizer/{id}` |
 | Accounts | `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, `/account` |
 | Personal space | `/bookmarks`, `/notifications`, `/my-events`, `/submit` |
 
 The browser only talks to the site: `/api/*` passes the requests of the account on to the API, so the
 API does not have to be public.
+
+"Near me" asks the browser for the position of the visitor and only uses it to find the closest large city.
+The position is never stored, and the address of the page only shows the city. Without a position, the visitor picks a city.
 
 The design is described in [docs/DESIGN-hack-globe.md](docs/DESIGN-hack-globe.md).
 Putting it online is described in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
@@ -115,7 +119,7 @@ found elsewhere can only link to them.
 The worker reads club posters through Meta's official API, then Gemini turns them into a record, which
 always waits for moderation. It needs `GEMINI_API_KEY`, and:
 
-1. a **professional** Instagram account for HackGlobe, linked to a Facebook page;
+1. a **professional** Instagram account for Hackabout, linked to a Facebook page;
 2. an app on https://developers.facebook.com/apps, with the Instagram API (Facebook login);
 3. a token with `instagram_basic`, `instagram_manage_insights` and `pages_read_engagement`, in
    `INSTAGRAM_ACCESS_TOKEN`;

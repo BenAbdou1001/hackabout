@@ -31,26 +31,17 @@ export function BellLink() {
     <Link
       href="/notifications"
       aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
-      className="relative grid size-11 place-items-center rounded-lg hover:bg-ink/5"
+      className="relative grid size-11 place-items-center rounded-full hover:bg-white/40"
     >
       <Bell size={20} strokeWidth={1.75} aria-hidden />
       {unread > 0 && (
         <span
           aria-hidden
-          className="absolute top-1 right-0.5 min-w-4.5 rounded-full bg-ink px-1 text-center text-[11px] leading-4.5 font-semibold text-white"
+          className="absolute top-1 right-0.5 min-w-4.5 rounded-full bg-blue px-1 text-center text-[11px] leading-4.5 font-semibold text-white"
         >
           {unread > 99 ? "99+" : unread}
         </span>
       )}
-    </Link>
-  );
-}
-
-export function AccountLink({ className }: { className: string }) {
-  const { user } = useSession();
-  return (
-    <Link href={user ? "/account" : "/login"} className={className}>
-      {user ? "Account" : "Login"}
     </Link>
   );
 }
@@ -81,22 +72,23 @@ export function UserMenu() {
     return (
       <Button
         href={entry ? "/login" : `/login?next=${encodeURIComponent(path)}`}
+        look="dark"
         className={ready ? "" : "invisible"}
       >
-        Login
+        Log in
       </Button>
     );
   }
-  const item = "flex min-h-11 w-full items-center rounded-lg px-3 hover:bg-hover";
+  const item = "flex min-h-11 w-full items-center rounded-[14px] px-3 hover:bg-hover";
   return (
-    <div className="-mr-3 flex items-center gap-1">
+    <div className="flex items-center gap-1">
       <BellLink />
       <details ref={menu} className="group relative">
-        <summary className="flex h-11 max-w-48 cursor-pointer items-center gap-1.5 rounded-lg px-3 hover:bg-ink/5">
+        <summary className="flex h-11 max-w-40 cursor-pointer items-center gap-1.5 rounded-full px-3 font-medium hover:bg-white/40">
           <span className="truncate">{user.full_name}</span>
           <ChevronDown size={16} strokeWidth={1.75} aria-hidden className="shrink-0" />
         </summary>
-        <div className="absolute top-full right-0 z-40 mt-2 w-52 rounded-xl bg-white p-1.5 shadow-panel">
+        <div className="absolute top-full right-0 z-40 mt-2 w-52 rounded-card bg-white p-1.5 shadow-panel">
           {ACCOUNT_LINKS.map((link) => (
             <Link
               key={link.href}

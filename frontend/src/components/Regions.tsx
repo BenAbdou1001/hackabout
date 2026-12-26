@@ -1,57 +1,66 @@
 import Link from "next/link";
 import { plural } from "@/lib/format";
-import { countriesOf, REGIONS } from "@/lib/regions";
+import { countriesOf, REGIONS, type RegionId } from "@/lib/regions";
 import type { CountryWithCount } from "@/lib/types";
 import { Flag } from "./Flag";
-import { Column, SectionTitle } from "./ui";
+import { Column } from "./ui";
 
-const SHOWN = 5;
+const COLORS: Record<RegionId, string> = {
+  europe: "bg-[#e3eaff]",
+  americas: "bg-[#fbe1e6]",
+  asia: "bg-[#fdefc8]",
+  africa: "bg-[#ddf3e7]",
+  mena: "bg-[#fbe1e6]",
+  oceania: "bg-[#e3eaff]",
+};
 
-/** The names do the work: the continent opens its events, each flag opens a country. */
+/** The card opens the events of the region, each flag opens a country. */
 export function Regions({ countries }: { countries: CountryWithCount[] }) {
   return (
-    <section className="bg-sea py-16 md:py-24">
+    <section className="pt-16 pb-18 md:pt-28 md:pb-24">
       <Column>
-        <SectionTitle>Browse by continent</SectionTitle>
-        <ul className="border-b border-ink">
-          {REGIONS.map(({ id, name }) => {
+        <h2 className="mb-5 font-display text-page-s md:mb-10 md:text-center md:text-page">
+          Pick a corner of the world
+        </h2>
+        <ul className="grid gap-2.5 md:grid-cols-2 md:gap-4 lg:grid-cols-4">
+          {REGIONS.map(({ id, name }, i) => {
+            const large = i < 2;
             const own = countriesOf(id, countries);
             const total = own.reduce((sum, c) => sum + c.upcoming_events, 0);
             const top = own
               .filter((c) => c.upcoming_events > 0)
               .toSorted((a, b) => b.upcoming_events - a.upcoming_events)
-              .slice(0, SHOWN);
+              .slice(0, 5);
             return (
               <li
                 key={id}
-                className="group relative flex flex-col gap-x-8 gap-y-3 border-t border-ink py-5 md:flex-row md:items-center md:py-6"
+                className={`relative flex flex-col justify-between gap-3.5 rounded-poster p-[18px] md:p-7 ${COLORS[id]} ${large ? "md:min-h-[253px] lg:col-span-2" : "md:min-h-[225px]"}`}
               >
-                <Link
-                  href={`/explore?region=${id}`}
-                  className="flex min-w-0 flex-1 items-baseline justify-between gap-6 after:absolute after:inset-0"
-                >
-                  <span className="font-display text-[32px] leading-none font-bold tracking-[-0.025em] transition-transform duration-200 ease-out md:text-[48px] md:group-hover:translate-x-3 xl:text-[64px]">
-                    {name}
-                  </span>
-                  <span className="whitespace-nowrap text-soft">{plural(total, "event")}</span>
-                </Link>
-                <ul className="flex gap-2 md:w-[312px] md:shrink-0 md:justify-end">
+                <div>
+                  <h3
+                    className={`font-display text-[30px] leading-9 ${large ? "tracking-[-0.03em] md:text-[52px] md:leading-14" : "tracking-[-0.025em]"}`}
+                  >
+                    <Link
+                      href={`/explore?region=${id}`}
+                      className="underline-offset-4 after:absolute after:inset-0 after:rounded-poster hover:underline hover:decoration-1"
+                    >
+                      {name}
+                    </Link>
+                  </h3>
+                  <p className="mt-1.5 text-base text-soft">{plural(total, "event")}</p>
+                </div>
+                <ul className="flex gap-2">
                   {top.map((c) => (
                     <li key={c.code}>
                       <Link
                         href={`/country/${c.code.toLowerCase()}`}
                         prefetch={false}
                         aria-label={`${c.name}, ${plural(c.upcoming_events, "event")}`}
-                        className="peer relative z-10 block transition-transform duration-200 ease-out hover:-translate-y-1"
+                        title={`${c.name}, ${plural(c.upcoming_events, "event")}`}
+                        className="relative z-10 block transition-transform duration-200 ease-out before:absolute before:-inset-1 hover:-translate-y-1"
                       >
-                        <Flag code={c.code} className="w-12 md:w-14" />
+                        <Flag code={c.code} className={`w-8 ${large ? "md:w-[52px]" : "md:w-9"}`} />
                       </Link>
-                      <span
-                        aria-hidden
-                        className="pointer-events-none absolute right-0 bottom-full z-20 -mb-2 hidden rounded-md bg-ink px-2.5 py-1 text-[13px] whitespace-nowrap text-white md:peer-hover:block md:peer-focus-visible:block"
-                      >
-                        {c.name}, {plural(c.upcoming_events, "event")}
-                      </span>
                     </li>
                   ))}
                 </ul>

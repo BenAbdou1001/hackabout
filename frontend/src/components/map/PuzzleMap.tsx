@@ -39,7 +39,7 @@ const transformOf = (v: View) => `translate(${v.x}px, ${v.y}px) scale(${v.k})`;
 const Land = memo(function Land({ pieces, land }: { pieces: Piece[]; land: string }) {
   return (
     <>
-      <path d={land} fill="var(--color-seam)" />
+      <path d={land} fill="#b7c6e6" />
       {pieces.map((p) => (
         <path key={p.code} data-code={p.code} d={p.d} fill={tone(p.events)} />
       ))}
@@ -338,9 +338,9 @@ export function PuzzleMap({ pieces: simple }: { pieces: Piece[] }) {
   const leavingPiece =
     last.leaving && last.leaving !== lifted ? byCode.get(last.leaving) : undefined;
   const button =
-    "grid size-11 place-items-center rounded-lg bg-white ring-1 ring-ink/12 transition duration-150 hover:bg-hover active:scale-[0.98] disabled:text-faint disabled:hover:bg-white";
+    "grid size-11 place-items-center rounded-full bg-white shadow-chip transition duration-150 hover:bg-hover active:scale-[0.98] disabled:text-faint disabled:hover:bg-white";
   const chip = (on: boolean) =>
-    `h-9 shrink-0 rounded-md px-3 text-sm font-medium transition-colors duration-150 ${on ? "bg-ink text-white" : "hover:bg-hover"}`;
+    `h-9 shrink-0 rounded-full px-3.5 font-medium transition-colors duration-150 ${on ? "bg-ink text-white" : "hover:bg-hover"}`;
 
   return (
     <div className="relative" onKeyDown={(e) => e.key === "Escape" && setPicked(null)}>
@@ -368,7 +368,7 @@ export function PuzzleMap({ pieces: simple }: { pieces: Piece[] }) {
             if (!dragged.current) onPointerEnd(e);
           }}
           onClick={onClick}
-          className={`relative h-[min(460px,62svh)] w-full touch-pan-y overflow-hidden focus:outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-ink md:h-[clamp(480px,calc(100svh-238px),51vw)] ${moving ? "cursor-grabbing" : active ? "cursor-pointer" : "cursor-grab"}`}
+          className={`relative h-[min(460px,62svh)] w-full touch-pan-y overflow-hidden focus:outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-ink md:h-[clamp(480px,calc(100svh-220px),51vw)] ${moving ? "cursor-grabbing" : active ? "cursor-pointer" : "cursor-grab"}`}
         >
           <svg
             viewBox={`0 0 ${WORLD.width} ${WORLD.height}`}
@@ -380,8 +380,8 @@ export function PuzzleMap({ pieces: simple }: { pieces: Piece[] }) {
               <path
                 d={land}
                 transform={`translate(0 ${2 / view.k})`}
-                fill="#0a1410"
-                fillOpacity={0.18}
+                fill="#101e50"
+                fillOpacity={0.12}
               />
               <Land pieces={pieces} land={land} />
               {[leavingPiece, liftedPiece].map(
@@ -390,7 +390,7 @@ export function PuzzleMap({ pieces: simple }: { pieces: Piece[] }) {
                     <path
                       key={`hole-${piece.code}`}
                       d={piece.d}
-                      fill="var(--color-seam)"
+                      fill="#b7c6e6"
                       className="pointer-events-none"
                     />
                   ),
@@ -422,7 +422,7 @@ export function PuzzleMap({ pieces: simple }: { pieces: Piece[] }) {
               style={{ transform: "var(--tip)" }}
               className="pointer-events-none absolute top-0 left-0 z-10"
             >
-              <div className="flex -translate-x-1/2 -translate-y-full items-center gap-3 rounded-lg bg-ink py-2 pr-4 pl-2 whitespace-nowrap text-white">
+              <div className="flex -translate-x-1/2 -translate-y-full items-center gap-3 rounded-card bg-ink py-2.5 pr-5 pl-3 whitespace-nowrap text-white">
                 <Flag code={activePiece.code} className="w-11" />
                 <p className="text-[13px] leading-[1.35]">
                   <span className="block text-[15px] font-semibold">{activePiece.name}</span>
@@ -467,7 +467,7 @@ export function PuzzleMap({ pieces: simple }: { pieces: Piece[] }) {
       <div
         role="group"
         aria-label="Zoom on a part of the world"
-        className="mx-4 mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-white p-1 ring-1 ring-ink/12 [scrollbar-width:none] md:mx-6 md:w-max xl:absolute xl:right-[156px] xl:bottom-6 xl:m-0 min-[1400px]:right-auto min-[1400px]:left-1/2 min-[1400px]:-translate-x-1/2"
+        className="mx-4 mt-3 flex gap-0.5 overflow-x-auto rounded-full bg-white p-1 shadow-chip [scrollbar-width:none] md:mx-6 md:w-max xl:absolute xl:right-[156px] xl:bottom-6 xl:m-0 min-[1400px]:right-auto min-[1400px]:left-1/2 min-[1400px]:-translate-x-1/2"
       >
         <button
           type="button"

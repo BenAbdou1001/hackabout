@@ -28,14 +28,14 @@ export function BookmarkButton({ id, slug }: { id: string; slug: string }) {
 
   return (
     <>
-      <ActionButton look="secondary" aria-pressed={saved} onClick={toggle}>
-        <Bookmark
+      <ActionButton look="secondary" className="w-full" aria-pressed={saved} onClick={toggle}>
+        {saved && <Bookmark
           size={20}
           strokeWidth={1.75}
-          fill={saved ? "currentColor" : "none"}
+          fill="currentColor"
           aria-hidden
-          className={`transition-transform duration-300 ease-out ${saved ? "scale-110" : ""}`}
-        />
+          className="text-blue"
+        />}
         {saved ? "Bookmarked" : "Bookmark"}
       </ActionButton>
       {error && (

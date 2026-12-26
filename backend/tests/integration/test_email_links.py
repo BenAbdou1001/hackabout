@@ -89,7 +89,7 @@ async def test_mail_failure_is_silent(api, monkeypatch, caplog):
         raise smtplib.SMTPRecipientsRefused({message["To"]: (550, b"no")})
 
     monkeypatch.setattr(settings, "SMTP_HOST", "smtp.test")
-    monkeypatch.setattr(settings, "MAIL_FROM", "HackGlobe <contact@hackglobe.test>")
+    monkeypatch.setattr(settings, "MAIL_FROM", "Hackabout <contact@hackabout.test>")
     monkeypatch.setattr(mail, "_send", broken)
     assert await post(api, "/register", **ACCOUNT) == 201
     assert "Email not sent" in caplog.text

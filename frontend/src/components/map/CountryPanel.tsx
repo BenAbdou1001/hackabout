@@ -44,20 +44,20 @@ export function CountryPanel({
       role="dialog"
       aria-label={country.name}
       style={position}
-      className="z-20 bg-white p-5 shadow-panel transition-opacity duration-200 ease-out starting:opacity-0 max-md:fixed max-md:inset-x-0! max-md:top-auto! max-md:bottom-0 max-md:rounded-t-xl max-md:pb-[max(1.25rem,env(safe-area-inset-bottom))] md:absolute md:w-[300px] md:rounded-xl"
+      className="z-20 bg-white p-5 shadow-panel transition-opacity duration-200 ease-out starting:opacity-0 max-md:fixed max-md:inset-x-0! max-md:top-auto! max-md:bottom-0 max-md:rounded-t-panel max-md:pb-[max(1.25rem,env(safe-area-inset-bottom))] md:absolute md:w-[300px] md:rounded-panel"
     >
       <button
         type="button"
         aria-label="Close"
         onClick={onClose}
-        className="absolute top-2 right-2 grid size-11 place-items-center rounded-lg hover:bg-hover"
+        className="absolute top-2 right-2 grid size-11 place-items-center rounded-full hover:bg-hover"
       >
         <X size={20} strokeWidth={1.75} />
       </button>
       <h2
         ref={title}
         tabIndex={-1}
-        className="flex items-center gap-3 pr-10 font-display text-[26px] leading-[1.2] font-bold tracking-[-0.01em] outline-none"
+        className="flex items-center gap-3 pr-10 font-display text-sub outline-none"
       >
         <Flag code={country.code} className="w-9" />
         {country.name}

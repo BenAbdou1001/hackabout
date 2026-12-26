@@ -6,6 +6,8 @@ import { useEffect, useId, useState } from "react";
 import { plural } from "@/lib/format";
 import type { EventView } from "@/lib/types";
 import { Flag } from "../Flag";
+import { ScopeSwitch } from "../ScopeSwitch";
+import { ActionButton } from "../ui";
 import type { MapCountry } from "./world";
 
 const plain = (text: string) =>
@@ -81,15 +83,19 @@ export function SearchBox({
 
   return (
     <search
-      className={`relative ${className}`}
+      className={`on-white relative block text-left text-ink ${className}`}
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}
     >
-      <Search
-        size={20}
-        strokeWidth={1.75}
-        aria-hidden
-        className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2"
-      />
+      <div className="flex flex-col gap-2 rounded-[34px] bg-white p-2 shadow-search has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-ink lg:h-[68px] lg:flex-row lg:items-center lg:gap-3">
+        <ScopeSwitch />
+        <div className="relative flex min-w-0 flex-1 items-center gap-2.5 pl-3 lg:gap-3 lg:pl-0">
+          <Search size={20} strokeWidth={1.75} aria-hidden className="shrink-0 text-soft" />
+          {!text && (
+            <span aria-hidden className="pointer-events-none absolute left-[42px] text-base text-faint lg:left-8">
+              <span className="max-lg:hidden">Search an event, city or country</span>
+              <span className="lg:hidden">Event, city or country</span>
+            </span>
+          )}
       <input
         role="combobox"
         aria-label="Search events and countries"
@@ -100,7 +106,6 @@ export function SearchBox({
         autoComplete="off"
         enterKeyHint="search"
         maxLength={100}
-        placeholder="Search events, countries..."
         value={text}
         onChange={(e) => {
           setText(e.target.value);
@@ -121,24 +126,27 @@ export function SearchBox({
           }
         }}
         // 16px on phones: below that, iOS zooms the page in.
-        className="h-14 w-full rounded-lg bg-white pr-12 pl-12 text-base placeholder:text-faint md:text-[15px]"
+        className="h-11 min-w-0 flex-1 text-base outline-none"
       />
       {text && (
         <button
           type="button"
           aria-label="Clear the search"
           onClick={() => setText("")}
-          className="absolute top-1/2 right-1.5 grid size-11 -translate-y-1/2 place-items-center"
+          className="-mx-1 grid size-9 shrink-0 place-items-center rounded-full hover:bg-hover"
         >
           <X size={20} strokeWidth={1.75} />
         </button>
       )}
+          <ActionButton onClick={() => choose(active)}>Search</ActionButton>
+        </div>
+      </div>
       <div
         id={id}
         role="listbox"
         aria-label="Suggestions"
         hidden={!showList}
-        className="absolute inset-x-0 z-30 max-h-[400px] overflow-y-auto rounded-xl bg-white p-1.5 shadow-panel top-full mt-2"
+        className="absolute inset-x-0 z-30 max-h-[340px] overflow-y-auto rounded-panel bg-white p-2 shadow-panel top-full mt-2"
       >
         {options.map((option, i) => (
           <div
@@ -149,7 +157,7 @@ export function SearchBox({
             onPointerDown={(e) => e.preventDefault()}
             onClick={() => choose(i)}
             onPointerMove={() => setActive(i)}
-            className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 ${i === active ? "bg-hover" : ""}`}
+            className={`flex cursor-pointer items-center gap-3 rounded-[14px] px-3 py-2 ${i === active ? "bg-hover" : ""}`}
           >
             <Flag code={option.code} className="w-9" />
             <div className="min-w-0">

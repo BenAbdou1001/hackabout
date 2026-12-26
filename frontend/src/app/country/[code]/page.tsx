@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FilteredEvents, loadEvents, readFilters } from "@/components/FilteredEvents";
+import { FilterBar } from "@/components/FilterBar";
+import { Flag } from "@/components/Flag";
 import { Footer } from "@/components/Footer";
-import { HeroMap } from "@/components/map/HeroMap";
-import { PageHero } from "@/components/PageHero";
-import { Button, Column, SectionTitle } from "@/components/ui";
+import { Header } from "@/components/Header";
+import { CountryMap } from "@/components/map/CountryMap";
+import { Results } from "@/components/Results";
+import { SearchField } from "@/components/SearchField";
+import { Column, pageTitleSize, PartTitle } from "@/components/ui";
 import { getCountries, getTags } from "@/lib/api";
-import { filterGroups, type SearchParams } from "@/lib/filters";
+import { filterGroups, readFilters, type SearchParams } from "@/lib/filters";
 import { plural } from "@/lib/format";
-import { REGION_NAMES } from "@/lib/regions";
+import { listEvents } from "@/lib/listing";
+import { PAGE_SIZES, REGION_NAMES } from "@/lib/regions";
 
 type Props = { params: Promise<{ code: string }>; searchParams: Promise<SearchParams> };
 
@@ -30,83 +34,87 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-function titleSize(name: string): string {
-  if (name.length <= 9) return "lg:text-[120px]";
-  return name.length <= 16 ? "lg:text-[88px]" : "lg:text-[64px]";
-}
+const SIZE = PAGE_SIZES[1]!;
 
 export default async function CountryPage({ params, searchParams }: Props) {
   const { country, countries } = await find(params);
   const values = readFilters(await searchParams);
   delete values.country;
   delete values.region;
+  delete values.near;
+  delete values.within;
   const fixed = { country: country.code };
-  const [page, tags] = await Promise.all([loadEvents(values, fixed), getTags()]);
+  const [page, tags] = await Promise.all([listEvents({ ...values, ...fixed }, 1, SIZE), getTags()]);
   const others = countries
     .filter((c) => c.region === country.region && c !== country && c.upcoming_events > 0)
     .slice(0, 4);
   return (
     <>
-      <PageHero
-        back={{ href: "/#map", name: "World map" }}
-        map={<HeroMap code={country.code} countries={countries} />}
-      >
-        <h1
-          className={`font-display text-[52px] leading-none font-bold tracking-[-0.025em] text-balance md:text-[72px] ${titleSize(country.name)}`}
-        >
-          {country.name}
-        </h1>
-        <p className="mt-4 text-lg">
-          {country.subregion}
-          <br />
-          {country.upcoming_events
-            ? plural(country.upcoming_events, "upcoming event")
-            : "No upcoming events yet"}
-        </p>
-        <Button href="/submit" className="mt-8">
-          Submit an event
-        </Button>
-      </PageHero>
+      <Header />
       <main id="content">
-        <Column className="py-16 md:py-24">
-          <SectionTitle>Upcoming events</SectionTitle>
-          <FilteredEvents
-            groups={filterGroups(tags)}
-            values={values}
-            fixed={fixed}
-            page={page}
-            placeholder={`Search in ${country.name}...`}
-            lead="date"
+        <div className="relative flex flex-col bg-pale lg:h-[560px]">
+          <CountryMap
+            code={country.code}
+            countries={countries}
+            look="pale"
+            height={560}
+            at={{ x: 1108, y: 272 }}
+            room={{ width: 660, height: 512 }}
           />
+          <Column className="pointer-events-none relative pb-10 *:pointer-events-auto max-lg:order-first max-lg:pt-28 lg:pt-[163px]">
+            <Flag code={country.code} className="w-16 md:w-22" />
+            <h1 className={`mt-4 max-w-[640px] font-display text-balance md:mt-5 ${pageTitleSize(country.name)}`}>
+              {country.name}
+            </h1>
+            <p className="mt-3 text-base text-soft md:mt-5 md:text-[19px] md:leading-7">
+              {country.upcoming_events
+                ? plural(country.upcoming_events, "upcoming event")
+                : "No upcoming events yet"}{" "}
+              in {country.subregion}
+            </p>
+            <SearchField
+              values={values}
+              placeholder={`Search in ${country.name}`}
+              className="mt-5 max-w-[480px]"
+            />
+          </Column>
+        </div>
+        <Column className="pt-12 md:pt-16">
+          <PartTitle>Upcoming events</PartTitle>
+          <div className="mb-5 md:mb-7">
+            <FilterBar groups={filterGroups(tags)} values={values} outlined />
+          </div>
+          <Results page={page} values={values} fixed={fixed} size={SIZE} local />
         </Column>
-        {others.length > 0 && (
-          <section className="bg-sea py-16 md:py-24">
-            <Column>
-              <SectionTitle>Elsewhere in {REGION_NAMES[country.region] ?? "the region"}</SectionTitle>
-              <ul className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4 lg:gap-x-18">
+        <Column className="pt-16 pb-14 md:pt-22 md:pb-24">
+          {others.length > 0 && (
+            <>
+              <PartTitle link={{ href: "/map", name: "See all countries" }}>
+                Elsewhere in {REGION_NAMES[country.region] ?? "the region"}
+              </PartTitle>
+              <ul className="grid gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-4">
                 {others.map((c) => (
                   <li key={c.code}>
-                    <Link href={`/country/${c.code.toLowerCase()}`} className="group block">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- an SVG has nothing to optimize */}
-                      <img
-                        src={`/map/piece/${c.code}?tone`}
-                        alt=""
-                        width={184}
-                        height={184}
-                        loading="lazy"
-                        className="size-28 transition-transform duration-200 ease-out group-hover:-translate-y-1 md:size-46"
-                      />
-                      <h3 className="mt-6 font-display text-2xl leading-[1.2] font-bold tracking-[-0.01em] underline-offset-4 group-hover:underline">
-                        {c.name}
-                      </h3>
-                      <p className="text-soft">{plural(c.upcoming_events, "event")}</p>
+                    <Link
+                      href={`/country/${c.code.toLowerCase()}`}
+                      className="flex items-center gap-4 rounded-card bg-pale p-5 transition-colors duration-150 hover:bg-window"
+                    >
+                      <Flag code={c.code} className="w-[52px]" />
+                      <span className="min-w-0">
+                        <span className="block truncate text-[17px] leading-6 font-semibold tracking-[-0.01em]">
+                          {c.name}
+                        </span>
+                        <span className="mt-0.5 block text-sm text-soft">
+                          {plural(c.upcoming_events, "event")}
+                        </span>
+                      </span>
                     </Link>
                   </li>
                 ))}
               </ul>
-            </Column>
-          </section>
-        )}
+            </>
+          )}
+        </Column>
       </main>
       <Footer />
     </>

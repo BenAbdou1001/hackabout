@@ -20,7 +20,8 @@ export function countriesOf(region: RegionId, countries: CountryWithCount[]): Co
   );
 }
 
-export const PAGE_SIZE = 20;
+/** Cards of one page: two columns on "Explore", three on a country. */
+export const PAGE_SIZES = [10, 12];
 
 /** Name of the API region of a country, to put after "in". */
 export const REGION_NAMES: Record<string, string> = {

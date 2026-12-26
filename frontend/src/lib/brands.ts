@@ -3,23 +3,27 @@ import type { ApiEvent } from "./types";
 export type Brand = {
   /** Host of the official site. */
   host: string;
+  /** Without the year of the edition. */
+  name: string;
   logo: string;
   width: number;
   height: number;
-  /** Color of the event, behind its logo. */
+  /** Colors of the event: behind its logo, its name, the rest of the text. */
   plate: string;
+  text: string;
+  soft: string;
   /** The logo carries the dates of one year: not used for another one. */
   year?: number;
 };
 
 /** The events the press talks about most, the biggest first. Logos come from their official sites. */
 const BRANDS: Brand[] = [
-  { host: "websummit.com", logo: "web-summit.webp", width: 1200, height: 213, plate: "#eef1f0", year: 2027 },
-  { host: "ces.tech", logo: "ces.svg", width: 133, height: 32, plate: "#1e2154" },
-  { host: "mwcbarcelona.com", logo: "mwc.webp", width: 227, height: 91, plate: "#0c1233" },
-  { host: "sxsw.com", logo: "sxsw.webp", width: 1000, height: 278, plate: "#f79a30" },
-  { host: "gitexafrica.com", logo: "gitex-africa.webp", width: 640, height: 423, plate: "#14352b" },
-  { host: "slush.org", logo: "slush.svg", width: 519, height: 169, plate: "#111111" },
+  { host: "websummit.com", name: "Web Summit", logo: "web-summit.webp", width: 1200, height: 213, plate: "#eef1f0", text: "#141a29", soft: "#434b5e", year: 2027 },
+  { host: "ces.tech", name: "CES", logo: "ces.svg", width: 133, height: 32, plate: "#2b32b2", text: "#ffffff", soft: "#dadcfb" },
+  { host: "mwcbarcelona.com", name: "MWC Barcelona", logo: "mwc.webp", width: 227, height: 91, plate: "#c2185b", text: "#ffffff", soft: "#ffe0ec" },
+  { host: "sxsw.com", name: "SXSW", logo: "sxsw.webp", width: 1000, height: 278, plate: "#f79a30", text: "#2a1600", soft: "#4a2a00" },
+  { host: "gitexafrica.com", name: "GITEX Africa", logo: "gitex-africa.webp", width: 640, height: 423, plate: "#14694f", text: "#ffffff", soft: "#d4f0e5" },
+  { host: "slush.org", name: "Slush", logo: "slush.svg", width: 519, height: 169, plate: "#111111", text: "#ffffff", soft: "#d6d6d6" },
 ];
 
 const rankOf = (event: Pick<ApiEvent, "registration_url">): number => {

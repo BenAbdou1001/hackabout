@@ -152,6 +152,12 @@ export function formatPlace(event: Pick<ApiEvent, "format" | "city" | "country">
   return place ? `in ${place}` : "place not specified";
 }
 
+/** Short price of a card; nothing when we do not know. */
+const COSTS: Record<string, string | null> = {
+  "Price not specified": null,
+  "To confirm, check the official site": "To confirm",
+};
+
 export function toView(event: ApiEvent, now = new Date()): EventView {
   const online = event.format === "online";
   const cancelled = event.status === "cancelled";
@@ -166,6 +172,7 @@ export function toView(event: ApiEvent, now = new Date()): EventView {
         : formatPrice(event);
   return {
     slug: event.slug,
+    type: event.type,
     title: event.title,
     countryCode: event.country?.code ?? null,
     online,
@@ -174,7 +181,8 @@ export function toView(event: ApiEvent, now = new Date()): EventView {
     days: formatDays(event.starts_at, event.ends_at, event.country?.code ?? null, now),
     what: where.startsWith("in ") ? `${type} ${where}` : `${type}, ${where}`,
     where: event.city ?? (online ? "Online" : (event.country?.name ?? "Place not specified")),
-    audience: formatAudience(event),
+    place: where.replace(/^in /, "").replace(/^[op]/, (c) => c.toUpperCase()),
+    cost: COSTS[price] === undefined ? price : COSTS[price],
     price,
     registerUrl: cancelled || over ? null : (event.registration_url ?? event.source_url),
   };
