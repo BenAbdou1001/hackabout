@@ -11,10 +11,13 @@ export type HackathonView = EventView & {
   prizes: string | null;
 };
 
-/** Hackathons you can still join, the next ones first, from as many places as possible. */
+/** One of each in turn, so that no part of the world hides the others. */
+export const PLACES = ["africa", "middle_east", "europe", "asia", "americas", "oceania"];
+
+/** Hackathons you can still join, from every part of the world, in order of date. */
 export function pickHackathons(events: EventDetails[], count: number, now = new Date()): EventDetails[] {
   const today = new Date(now).setUTCHours(0, 0, 0, 0);
-  const open = events
+  const open = [...new Map(events.map((e) => [e.id, e])).values()]
     .filter(
       (e) =>
         e.status === "published" &&
@@ -23,17 +26,24 @@ export function pickHackathons(events: EventDetails[], count: number, now = new 
         (e.registration_deadline === null || Date.parse(e.registration_deadline) >= today),
     )
     .toSorted((a, b) => a.starts_at!.localeCompare(b.starts_at!));
-  // Two per country at first, online being one more place. The rest only fills the gaps.
-  const seen = new Map<string, number>();
-  const spread = open.filter((e) => {
-    const place = e.format === "online" ? "online" : (e.country?.code ?? "online");
-    seen.set(place, (seen.get(place) ?? 0) + 1);
-    return seen.get(place)! <= 2;
-  });
-  const rest = open.filter((e) => !spread.includes(e));
-  return [...spread, ...rest]
-    .slice(0, count)
-    .sort((a, b) => a.starts_at!.localeCompare(b.starts_at!));
+  const picked = new Set<EventDetails>();
+  const countries = new Set<string>();
+  for (let size = -1; picked.size < count && picked.size > size; ) {
+    size = picked.size;
+    for (const place of PLACES) {
+      const left = open.filter((e) => e.country?.region === place && !picked.has(e));
+      // The next one, in a country that is not there yet if possible.
+      const next = left.find((e) => !countries.has(e.country!.code)) ?? left[0];
+      if (!next || picked.size === count) continue;
+      picked.add(next);
+      countries.add(next.country!.code);
+    }
+  }
+  // Online ones without a country only fill what is left.
+  for (const event of open) if (picked.size < count) picked.add(event);
+  // By the day on the card, which is the one of the country.
+  const day = (e: EventDetails) => localDay(e.starts_at!, e.country?.code ?? null);
+  return [...picked].sort((a, b) => day(a).localeCompare(day(b)));
 }
 
 export function toHackathon(event: EventDetails, now = new Date()): HackathonView {

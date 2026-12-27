@@ -11,19 +11,20 @@ import { getCountries, getEvents } from "@/lib/api";
 import { SITE_NAME } from "@/lib/brand";
 import { brandOf, byFame } from "@/lib/brands";
 import { plural, toMapCountries, toView } from "@/lib/format";
-import { pickHackathons, toHackathon } from "@/lib/hackathons";
+import { pickHackathons, PLACES, toHackathon } from "@/lib/hackathons";
 import { PAGE_SIZES } from "@/lib/regions";
 import { loadChoices } from "@/lib/weekend";
 
 export default async function HomePage() {
   // Rendered on request: the API is not reachable while the site is being built.
   await connection();
-  const [countries, featured, all, hackathons] = await Promise.all([
+  const [countries, featured, all, hackathons, ...nearby] = await Promise.all([
     getCountries(),
     getEvents({ featured: "true", page_size: "10" }),
     // The same request as "Explore": both pages always show the same total.
     getEvents({ page: "1", page_size: String(PAGE_SIZES[0]) }),
     getEvents({ type: "hackathon", page_size: "100" }),
+    ...PLACES.map((region) => getEvents({ type: "hackathon", region, page_size: "100" })),
   ]);
   const active = countries.filter((c) => c.upcoming_events > 0).length;
   const big = byFame(featured.items)
@@ -67,7 +68,7 @@ export default async function HomePage() {
           </div>
         </section>
         <Hackathons
-          events={pickHackathons(hackathons.items, 8).map((e) => toHackathon(e))}
+          events={pickHackathons([...nearby, hackathons].flatMap((p) => p.items), 8).map((e) => toHackathon(e))}
           total={hackathons.total}
         />
         <Weekend choices={choices} today={new Date().getUTCDay() === 0 ? 1 : 0} />

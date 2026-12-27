@@ -51,7 +51,7 @@ The globe and the world map darken from white to deep blue with the number of ev
 | Component | Notes |
 | --- | --- |
 | `Globe` | Real countries from `src/data/globe.json` (`scripts/build_map.py`), projected in the browser (`lib/globe.ts`). It turns when dragged; a pressed country comes to the front, rises and shows its next events. Five names at most, three on phones. `still` is the picture alone. |
-| `Hackathons` | Eight you can still join, two per country at first: date, flag, registration deadline, prizes when known. |
+| `Hackathons` | Eight you can still join, taken in turn from each part of the world: date, flag, registration deadline, prizes when known. |
 | `SearchBox`, `ScopeSwitch` | "Near me" or "Everywhere", then suggestions of countries and events. |
 | `Weekend` | Four choices on the left, the list on the right. Contests open for weeks come after what happens that day. |
 | `Posters` | Five featured events at most, by fame, then by date. |
