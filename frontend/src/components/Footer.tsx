@@ -26,7 +26,16 @@ export function Footer() {
           >
             GeoNames
           </a>
-          , CC BY 4.0
+          , CC BY 4.0.{" "}
+          <a
+            href="https://github.com/obyacine/hackabout"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline-offset-4 hover:underline"
+          >
+            Source code
+          </a>
+          , AGPL-3.0
         </p>
       </div>
     </footer>

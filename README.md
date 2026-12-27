@@ -1,6 +1,6 @@
 # Hackabout
 
-[![CI](https://github.com/obyacine/hack-globe/actions/workflows/ci.yml/badge.svg)](https://github.com/obyacine/hack-globe/actions/workflows/ci.yml)
+[![CI](https://github.com/obyacine/hackabout/actions/workflows/ci.yml/badge.svg)](https://github.com/obyacine/hackabout/actions/workflows/ci.yml)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-2457f5.svg)](LICENSE)
 
 Find hackathons, conferences, meetups and CTFs in every country, on a globe.
