@@ -8,6 +8,7 @@ Run from frontend/: uv run scripts/build_map.py [countries.geojson]
 
 - src/data/world.json: the puzzle map of the home page (Equal Earth projection)
 - public/map-detail.json: the same map with finer outlines, loaded for zooming
+- src/data/globe.json: light outlines in degrees, for the globe that turns in the browser
 - src/data/geo.json: raw outlines, projected on the server for zoomed maps and silhouettes
 """
 
@@ -17,8 +18,8 @@ import sys
 import urllib.request
 from pathlib import Path
 
-from shapely import affinity
-from shapely.geometry import LineString, Point, Polygon
+from shapely import affinity, coverage_simplify, segmentize
+from shapely.geometry import LineString, MultiPolygon, Point, Polygon
 from shapely.ops import polylabel, unary_union
 
 URL = (
@@ -151,6 +152,41 @@ def build_world(parts) -> tuple[dict, dict]:
     return world, {"land": fine_land, "countries": fine}
 
 
+def build_globe(parts) -> list[dict]:
+    """Outer rings in degrees. Neighbors are simplified together: no gap between them."""
+    groups: dict[str, list] = {}
+    for code, _, _, part in parts:
+        groups.setdefault(code, []).append(Polygon(part[0], part[1:]).buffer(0))
+    codes = list(groups)
+    kept = []
+    for code in codes:
+        shape = unary_union(groups[code])
+        found = polygons(shape)
+        main = max(found, key=lambda p: p.area)
+        kept.append(MultiPolygon([p for p in found if p.area > 0.35 or p is main]))
+    out = []
+    for code, shape in zip(codes, coverage_simplify(kept, 0.45), strict=True):
+        main = max(polygons(shape), key=lambda p: p.area)
+        spot = polylabel(main, 0.2) if main.area > 0.5 else main.centroid
+        x0, y0, x1, y1 = main.bounds
+        size = max((x1 - x0) * math.cos(math.radians((y0 + y1) / 2)), y1 - y0)
+        rings = []
+        for polygon in polygons(shape):
+            # A long straight border has to follow the curve of the globe.
+            points = list(segmentize(polygon.exterior, 5).coords)[:-1]
+            rings.append([round(v, 1) for point in points for v in point])
+        out.append(
+            {
+                "code": code,
+                "lon": round(spot.x, 1),
+                "lat": round(spot.y, 1),
+                "size": round(size, 1),
+                "rings": rings,
+            }
+        )
+    return sorted(out, key=lambda c: -c["size"])
+
+
 def build_geo(parts) -> dict:
     """Outer rings only, 2 decimals (about 1 km), flattened to [lon, lat, lon, lat...]."""
     out: dict[str, list] = {}
@@ -173,6 +209,7 @@ def main() -> None:
         (OUT / "world.json", world),
         (ROOT / "public" / "map-detail.json", detail),
         (OUT / "geo.json", build_geo(parts)),
+        (OUT / "globe.json", build_globe(parts)),
     ):
         file.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n")
         print(f"{file.name}: {file.stat().st_size // 1024} KB")

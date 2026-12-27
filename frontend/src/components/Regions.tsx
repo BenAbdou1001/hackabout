@@ -5,13 +5,14 @@ import type { CountryWithCount } from "@/lib/types";
 import { Flag } from "./Flag";
 import { Column } from "./ui";
 
-const COLORS: Record<RegionId, string> = {
-  europe: "bg-[#e3eaff]",
-  americas: "bg-[#fbe1e6]",
-  asia: "bg-[#fdefc8]",
-  africa: "bg-[#ddf3e7]",
-  mena: "bg-[#fbe1e6]",
-  oceania: "bg-[#e3eaff]",
+/** The more events, the deeper the blue, as on the globe. White land on top. */
+const LOOKS: Record<RegionId, { card: string; land: string }> = {
+  europe: { card: "bg-[#1338a8] text-white", land: "opacity-22" },
+  americas: { card: "bg-blue text-white", land: "opacity-25" },
+  asia: { card: "bg-[#c5d3fb]", land: "opacity-65" },
+  africa: { card: "bg-[#d3defc]", land: "opacity-75" },
+  mena: { card: "bg-[#dee6fd]", land: "opacity-85" },
+  oceania: { card: "bg-[#e6ecfd]", land: "opacity-90" },
 };
 
 /** The card opens the events of the region, each flag opens a country. */
@@ -25,6 +26,7 @@ export function Regions({ countries }: { countries: CountryWithCount[] }) {
         <ul className="grid gap-2.5 md:grid-cols-2 md:gap-4 lg:grid-cols-4">
           {REGIONS.map(({ id, name }, i) => {
             const large = i < 2;
+            const look = LOOKS[id];
             const own = countriesOf(id, countries);
             const total = own.reduce((sum, c) => sum + c.upcoming_events, 0);
             const top = own
@@ -34,9 +36,18 @@ export function Regions({ countries }: { countries: CountryWithCount[] }) {
             return (
               <li
                 key={id}
-                className={`relative flex flex-col justify-between gap-3.5 rounded-poster p-[18px] md:p-7 ${COLORS[id]} ${large ? "md:min-h-[253px] lg:col-span-2" : "md:min-h-[225px]"}`}
+                className={`relative flex flex-col justify-between gap-3.5 rounded-poster p-[18px] md:p-7 overflow-hidden ${look.card} ${large ? "on-blue md:min-h-[253px] lg:col-span-2" : "md:min-h-[225px]"}`}
               >
-                <div>
+                {/* eslint-disable-next-line @next/next/no-img-element -- an SVG has nothing to optimize */}
+                <img
+                  src={`/map/region/${id}`}
+                  alt=""
+                  width={640}
+                  height={420}
+                  loading="lazy"
+                  className={`pointer-events-none absolute top-1/2 -translate-y-1/2 max-w-none ${look.land} ${large ? "right-[-70px] w-[420px] md:right-[-60px] md:w-[460px] lg:right-[-10px] lg:w-[520px]" : "right-[-70px] w-[400px] md:right-[-90px] md:w-[440px]"}`}
+                />
+                <div className="relative">
                   <h3
                     className={`font-display text-[30px] leading-9 ${large ? "tracking-[-0.03em] md:text-[52px] md:leading-14" : "tracking-[-0.025em]"}`}
                   >
@@ -47,9 +58,9 @@ export function Regions({ countries }: { countries: CountryWithCount[] }) {
                       {name}
                     </Link>
                   </h3>
-                  <p className="mt-1.5 text-base text-soft">{plural(total, "event")}</p>
+                  <p className={`mt-1.5 text-base ${large ? "" : "text-soft"}`}>{plural(total, "event")}</p>
                 </div>
-                <ul className="flex gap-2">
+                <ul className="relative flex gap-2">
                   {top.map((c) => (
                     <li key={c.code}>
                       <Link

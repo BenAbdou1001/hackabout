@@ -1,5 +1,5 @@
 import { getCountry } from "countries-and-timezones";
-import type { ApiEvent, EventView } from "./types";
+import type { ApiEvent, CountryWithCount, EventView } from "./types";
 
 export const TYPES: Record<string, string> = {
   hackathon: "Hackathon",
@@ -32,6 +32,12 @@ export function zonesOf(countryCode: string | null): string[] {
 
 /** Midnight UTC means the source gave a day without a time. */
 export const isDayOnly = (iso: string) => new Date(iso).getTime() % 86_400_000 === 0;
+
+/** The day it is there, as 2026-12-31. */
+export function localDay(iso: string, countryCode: string | null): string {
+  const zone = isDayOnly(iso) ? "UTC" : (zonesOf(countryCode)[0] ?? "UTC");
+  return new Intl.DateTimeFormat("en-CA", { timeZone: zone, dateStyle: "short" }).format(new Date(iso));
+}
 
 type Day = { year: number; month: string; day: number; weekday: string };
 
@@ -209,3 +215,7 @@ export function foundOn(
 export function plural(count: number, word: string): string {
   return `${count.toLocaleString("en-GB")} ${word}${count === 1 ? "" : "s"}`;
 }
+
+/** What a map needs to know of the countries. */
+export const toMapCountries = (countries: CountryWithCount[]) =>
+  countries.map((c) => ({ code: c.code, name: c.name, events: c.upcoming_events }));

@@ -6,6 +6,7 @@ import { BookmarkButton } from "@/components/BookmarkButton";
 import { Cards, EventCard } from "@/components/EventCard";
 import { Flag } from "@/components/Flag";
 import { Footer } from "@/components/Footer";
+import { Globe } from "@/components/Globe";
 import { Header } from "@/components/Header";
 import { CountryMap } from "@/components/map/CountryMap";
 import { logoSize } from "@/components/Posters";
@@ -24,6 +25,7 @@ import {
   formatTime,
   foundOn,
   isOver,
+  toMapCountries,
   toView,
   TYPES,
 } from "@/lib/format";
@@ -185,13 +187,10 @@ export default async function EventPage({ params }: Props) {
             />
           ) : (
             <div className="relative h-[230px] lg:absolute lg:inset-0 lg:h-auto">
-              {/* eslint-disable-next-line @next/next/no-img-element -- an SVG has nothing to optimize */}
-              <img
-                src="/brand/globe.svg"
-                alt=""
-                width={1360}
-                height={1360}
-                className="absolute top-24 left-1/2 w-[640px] max-w-none -translate-x-1/2 rounded-full shadow-globe lg:top-28 lg:left-[78%] lg:w-[760px]"
+              <Globe
+                still
+                countries={toMapCountries(countries)}
+                className="absolute top-24 left-1/2 w-[640px] -translate-x-1/2 shadow-globe lg:top-28 lg:left-[78%] lg:w-[760px]"
               />
             </div>
           )}

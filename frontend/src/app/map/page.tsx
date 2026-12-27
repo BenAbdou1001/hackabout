@@ -6,6 +6,7 @@ import { CountryList } from "@/components/map/CountryList";
 import { WorldMap } from "@/components/map/WorldMap";
 import { Column } from "@/components/ui";
 import { getCountries } from "@/lib/api";
+import { toMapCountries } from "@/lib/format";
 import { TONES } from "@/lib/tones";
 
 export const metadata: Metadata = {
@@ -17,11 +18,7 @@ export const metadata: Metadata = {
 export default async function MapPage() {
   // Rendered on request: the API is not reachable while the site is being built.
   await connection();
-  const countries = (await getCountries()).map(({ code, name, upcoming_events }) => ({
-    code,
-    name,
-    events: upcoming_events,
-  }));
+  const countries = toMapCountries(await getCountries());
   const active = countries.filter((c) => c.events > 0).length;
   return (
     <>

@@ -3,7 +3,7 @@ import { TYPES } from "@/lib/format";
 const GREEN = "bg-[#ddf3e7] text-[#0b5a3d]";
 const BLUE = "bg-[#e3eaff] text-[#1b43c4]";
 const YELLOW = "bg-[#fdefc8] text-[#7a4d00]";
-const PINK = "bg-[#fbe1e6] text-[#94284a]";
+const VIOLET = "bg-[#ebe5fc] text-[#5a34a8]";
 
 const COLORS: Record<string, string> = {
   conference: GREEN,
@@ -11,8 +11,8 @@ const COLORS: Record<string, string> = {
   ctf: BLUE,
   meetup: YELLOW,
   startup_weekend: YELLOW,
-  workshop: PINK,
-  bootcamp: PINK,
+  workshop: VIOLET,
+  bootcamp: VIOLET,
 };
 
 export function TypeTag({ type, className = "" }: { type: string; className?: string }) {

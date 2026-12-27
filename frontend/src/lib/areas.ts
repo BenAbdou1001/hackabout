@@ -25,6 +25,24 @@ const REGION_VIEWS: Record<string, View> = {
   oceania: middle(148, -26, 7.8),
 };
 
+/** The shape of a region on its card, larger than the frame on purpose. */
+export const CARD = { width: 640, height: 420 };
+const card = (lon: number, lat: number, zoom: number): View => ({
+  lon,
+  lat,
+  zoom,
+  x: CARD.width / 2,
+  y: CARD.height / 2,
+});
+export const CARD_VIEWS: Record<string, View> = {
+  europe: card(16, 54.5, 12),
+  americas: card(-84, 14, 4.3),
+  asia: card(95, 27, 5.6),
+  africa: card(18, 2, 5.6),
+  mena: card(26, 27, 9),
+  oceania: card(146, -26, 8.4),
+};
+
 export function areaView(key: string): View | null {
   return REGION_VIEWS[key] ?? viewOf(key, AREA.width, AREA.height, 0.8);
 }

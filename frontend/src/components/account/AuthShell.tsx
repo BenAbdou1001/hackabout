@@ -1,13 +1,8 @@
 import { connection } from "next/server";
 import { getCountries } from "@/lib/api";
+import { toMapCountries } from "@/lib/format";
 import { Globe } from "../Globe";
 import { Logo } from "../Logo";
-
-const SPOTS = [
-  { code: "DE", side: "left", on: "all" },
-  { code: "ES", side: "right", on: "all" },
-  { code: "DZ", side: "right", on: "all" },
-] as const;
 
 /** Pages with a short form: the form on the left, the globe on the right. */
 export async function AuthShell({ title, children }: { title: string; children: React.ReactNode }) {
@@ -26,10 +21,10 @@ export async function AuthShell({ title, children }: { title: string; children: 
         </div>
         <p className="font-medium text-soft">Powered by The Base</p>
       </div>
-      <div className="relative hidden w-1/2 overflow-hidden bg-pale lg:block">
+      <div data-frame className="relative hidden w-1/2 overflow-hidden bg-pale lg:block">
         <Globe
-          countries={countries}
-          spots={[...SPOTS]}
+          countries={toMapCountries(countries)}
+          start={{ lon: 42, lat: 14 }}
           className="absolute shadow-[0_-10px_70px_rgb(36_87_245/0.16)] top-[130px] left-[60px] w-[1360px]"
         />
       </div>
