@@ -43,7 +43,8 @@ The site is in `frontend/` (Next.js, React, Tailwind CSS). Pages are rendered on
 the API and keeps its answers for 5 minutes. The maps are drawn from
 [Natural Earth](https://www.naturalearthdata.com/) (public domain) by `frontend/scripts/build_map.py`,
 without any map library. The pins on the cities come from [GeoNames](https://www.geonames.org/)
-(CC BY 4.0, `make cities`), the flags from [flag-icons](https://flagicons.lipis.dev/) (MIT). `make front` runs the site alone with live reload.
+(CC BY 4.0, `make cities`), the flags from [flag-icons](https://flagicons.lipis.dev/) (MIT).
+`make front` runs the site alone with live reload.
 
 | Page | Address |
 | --- | --- |

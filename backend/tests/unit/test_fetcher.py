@@ -22,12 +22,12 @@ async def test_robots_is_respected():
         site(
             {
                 "/robots.txt": httpx.Response(200, text="User-agent: *\nDisallow: /api/"),
-                "/api/x": httpx.Response(200, text="non"),
-                "/ok": httpx.Response(200, text="oui"),
+                "/api/x": httpx.Response(200, text="no"),
+                "/ok": httpx.Response(200, text="yes"),
             }
         )
     )
-    assert (await f.get("https://a.test/ok")).text == "oui"
+    assert (await f.get("https://a.test/ok")).text == "yes"
     with pytest.raises(NotAllowed):
         await f.get("https://a.test/api/x")
 

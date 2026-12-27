@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
+from app.config import settings
 from app.models import User, UserSession
 
 ACCOUNT = {"email": "Amina@Example.com", "password": "password123", "full_name": "Amina"}
@@ -47,14 +48,14 @@ async def test_invalid_registration(api, bad):
 
 
 async def test_login_errors_do_not_reveal_accounts(api, user):
-    wrong = await api.post("/auth/login", json=LOGIN | {"password": "mauvais-mdp"})
+    wrong = await api.post("/auth/login", json=LOGIN | {"password": "wrong-password"})
     unknown = await api.post("/auth/login", json=LOGIN | {"email": "other@example.com"})
     assert wrong.status_code == unknown.status_code == 401
     assert wrong.json() == unknown.json()
 
 
 async def test_login_is_rate_limited(api, user):
-    bad = LOGIN | {"password": "mauvais-mdp"}
+    bad = LOGIN | {"password": "wrong-password"}
     codes = [(await api.post("/auth/login", json=bad)).status_code for _ in range(11)]
     assert codes == [401] * 10 + [429]
     assert (await api.post("/auth/login", json=LOGIN)).status_code == 429
@@ -111,7 +112,7 @@ async def test_password_change_disconnects_other_devices(api, user):
     other = dict(api.cookies)
     api.cookies.clear()
     await api.post("/auth/login", json=LOGIN)
-    body = {"current_password": "mauvais", "new_password": "nouveau-mdp"}
+    body = {"current_password": "wrong", "new_password": "new-password"}
     assert (await api.post("/auth/password", json=body)).status_code == 403
     body["current_password"] = LOGIN["password"]
     assert (await api.post("/auth/password", json=body)).status_code == 204
@@ -124,7 +125,7 @@ async def test_password_change_disconnects_other_devices(api, user):
 async def test_profile_and_account_deletion(api, user, session):
     patched = await api.patch("/auth/me", json={"country_code": "DZ"})
     assert (patched.json()["country_code"], patched.json()["full_name"]) == ("DZ", "Amina")
-    assert (await api.post("/auth/me/delete", json={"password": "non"})).status_code == 403
+    assert (await api.post("/auth/me/delete", json={"password": "wrong"})).status_code == 403
     body = {"password": LOGIN["password"]}
     assert (await api.post("/auth/me/delete", json=body)).status_code == 204
     assert await session.scalar(select(User)) is None
@@ -135,5 +136,5 @@ async def test_foreign_site_cannot_act_for_the_user(api, user):
     evil = await api.post("/auth/logout", headers={"origin": "https://evil.test"})
     assert evil.status_code == 403
     assert await status(api) == 200
-    own = await api.post("/auth/logout", headers={"origin": "http://localhost:3010"})
+    own = await api.post("/auth/logout", headers={"origin": settings.allowed_origins_list[0]})
     assert own.status_code == 204
