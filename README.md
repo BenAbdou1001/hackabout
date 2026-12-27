@@ -64,20 +64,6 @@ A separate worker visits each source when its time comes (every 6 hours to 7 day
 An event that disappears becomes "to confirm" after two visits, never "cancelled" automatically.
 A source that fails 5 times in a row is paused.
 
-## DZ Event
-
-The official API of dzevent.com is free: create a key in your account settings, put it in
-`DZEVENT_API_KEY`, run `make up`, then add one source per category:
-
-```bash
-make source-add kind=dzevent country=DZ name="DZ Event technology" \
-  url="https://www.dzevent.com/api/v1/events?category=technologie"
-```
-
-Other useful categories: `cybersecurite-et-protection-de-la-vie-privee`, `informatique-en-cloud`,
-`intelligence-artificielle-ia-et-apprentissage-automatique-ml`, `startups-et-entrepreneuriat`,
-`robotique-et-automatisation`.
-
 ## Events worldwide
 
 | File | Content |
@@ -114,29 +100,7 @@ who can attend, hackathons first, and only once every official site had its turn
 Sites whose terms refuse content reuse (Luma, MLH, Meetup, Devpost...) are never read: an event
 found elsewhere can only link to them.
 
-## Instagram
-
-The worker reads club posters through Meta's official API, then Gemini turns them into a record, which
-always waits for moderation. It needs `GEMINI_API_KEY`, and:
-
-1. a **professional** Instagram account for Hackabout, linked to a Facebook page;
-2. an app on https://developers.facebook.com/apps, with the Instagram API (Facebook login);
-3. a token with `instagram_basic`, `instagram_manage_insights` and `pages_read_engagement`, in
-   `INSTAGRAM_ACCESS_TOKEN`;
-4. the id of our Instagram account in `INSTAGRAM_USER_ID`.
-
-```bash
-make source-add kind=instagram country=DZ name="Shellmates" organizer="Shellmates" \
-  url="https://www.instagram.com/shellmates/"
-```
-
-The 25 Algerian clubs already identified can be added at once, without duplicates if run again:
-`make sources-import file=sources/instagram-dz.csv`.
-
-Only professional accounts can be read. Each post is read only once, 5 per visit at most, and posts
-older than 45 days are ignored.
-
-The communities we follow are listed in [docs/algeria-communities.md](docs/algeria-communities.md).
+The Algerian communities we follow are listed in [docs/algeria-communities.md](docs/algeria-communities.md).
 
 ## Accounts
 
