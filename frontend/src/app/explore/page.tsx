@@ -140,7 +140,6 @@ export default async function ExplorePage({
                   <AreaMap
                     countries={countries}
                     place={country?.code ?? region?.id ?? "world"}
-                    values={near ? {} : values}
                     className={map}
                   />
                 )}

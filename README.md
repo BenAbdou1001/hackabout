@@ -52,6 +52,7 @@ without any map library. The pins on the cities come from [GeoNames](https://www
 | Every event, with filters, or around a city | `/explore`, `/explore?near=FR-Paris&within=50` |
 | The same events in a month | `/explore?view=calendar&month=2027-01` |
 | Map of the world | `/map` |
+| The globe, also opened by the map beside the list | `/globe` |
 | Country, event, organizer | `/country/dz`, `/event/{slug}`, `/organizer/{id}` |
 | Accounts | `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, `/account` |
 | Personal space | `/bookmarks`, `/notifications`, `/my-events`, `/submit` |
