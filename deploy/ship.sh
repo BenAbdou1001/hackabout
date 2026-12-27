@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # From the developer's machine: build the images, send them to the server, release them.
-# Usage: make deploy
+# Usage: make deploy h=<ssh host>
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

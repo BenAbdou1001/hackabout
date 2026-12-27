@@ -1,7 +1,8 @@
-# Installed by deploy/release.sh as /etc/caddy/sites/hackglobe.caddy.
+# {$DOMAIN} is replaced by the host of FRONTEND_URL when deploy/release.sh installs this file as
+# /etc/caddy/sites/hackglobe.caddy.
 # Caddy gets and renews the HTTPS certificate by itself.
 # The API is not exposed: the site passes on /api/* to it, inside the Docker network.
-hackabout.example.org {
+{$DOMAIN} {
 	encode zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000"

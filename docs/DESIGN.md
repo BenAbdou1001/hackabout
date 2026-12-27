@@ -1,9 +1,6 @@
-# DESIGN.md — Hackabout
+# Design
 
-**Mockup:** page "new-ui" of [the Figma file](https://www.figma.com/). It is the base of the look; the globe with
-real countries, the hackathon row, the event cards and the region cards have moved on from it. It has the home, explore,
-country, event, login and submit pages, "Near me", and the phone versions of home, explore and event. The other pages
-follow the same rules. Tokens live in `frontend/src/app/globals.css`.
+How the site looks, and why. Tokens live in `frontend/src/app/globals.css`.
 
 ## 1. Principles
 

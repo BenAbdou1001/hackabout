@@ -1,0 +1,20 @@
+name: New source of events
+description: A site, calendar or API that lists tech events
+labels: [source]
+body:
+  - type: input
+    attributes:
+      label: Address
+      placeholder: https://
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Countries and kinds of events
+    validations:
+      required: true
+  - type: checkboxes
+    attributes:
+      label: Reuse
+      options:
+        - label: I read its terms and its robots.txt, and they do not refuse reuse

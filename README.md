@@ -1,23 +1,35 @@
 # Hackabout
 
-A platform to discover tech events by country (hackathons, conferences, meetups, CTFs...),
-all over the world. Pilot country: Algeria.
+[![CI](https://github.com/obyacine/hack-globe/actions/workflows/ci.yml/badge.svg)](https://github.com/obyacine/hack-globe/actions/workflows/ci.yml)
+[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-2457f5.svg)](LICENSE)
+
+Find hackathons, conferences, meetups and CTFs in every country, on a globe.
+A robot reads the sources day and night, so that students do not miss the next one. Pilot country: Algeria.
+
+![The home page: Algeria lifted from the globe, with its next events](docs/home.jpg)
+
+- **A globe with real countries**: press one, it rises with its next events.
+- **Hackathons first**: the ones you can still join, from every part of the world, with deadline and prizes when known.
+- **Near me**, filters by date, price, level and topic, bookmarks and alerts when an event changes.
+- **Honest data**: what we do not know is written "Not specified", and each site's terms and `robots.txt` are respected.
 
 ## Getting started
 
 Requirements: Docker, [uv](https://docs.astral.sh/uv/), Node 24 or later and [pnpm](https://pnpm.io/).
 
 ```sh
-make setup   # creates .env with random passwords
+make setup   # creates .env with random passwords, installs the dependencies
 make up      # site on http://localhost:3010, API on http://localhost:8010/docs, PostgreSQL on :5442
-make check   # lint + tests
 ```
 
-On a fresh volume, create the test database once:
+The site is empty at first. Give the robot something to read, and the first events arrive within minutes:
 
 ```sh
-docker compose exec postgres sh -c 'createdb -U "$POSTGRES_USER" hackglobe_test'
+make sources-import file=sources/world.csv
+make events-import file=sources/verified-events.csv
 ```
+
+`make check` runs the lint and the tests, `make help` lists every command.
 
 ## Architecture
 
@@ -31,8 +43,7 @@ The site is in `frontend/` (Next.js, React, Tailwind CSS). Pages are rendered on
 the API and keeps its answers for 5 minutes. The maps are drawn from
 [Natural Earth](https://www.naturalearthdata.com/) (public domain) by `frontend/scripts/build_map.py`,
 without any map library. The pins on the cities come from [GeoNames](https://www.geonames.org/)
-(CC BY 4.0, `make cities`), the flags from [flag-icons](https://flagicons.lipis.dev/) (MIT).
-The logos of the featured events, in `frontend/public/logos/`, belong to their organizers. `make front` runs the site alone with live reload.
+(CC BY 4.0, `make cities`), the flags from [flag-icons](https://flagicons.lipis.dev/) (MIT). `make front` runs the site alone with live reload.
 
 | Page | Address |
 | --- | --- |
@@ -49,7 +60,7 @@ API does not have to be public.
 "Near me" asks the browser for the position of the visitor and only uses it to find the closest large city.
 The position is never stored, and the address of the page only shows the city. Without a position, the visitor picks a city.
 
-The design is described in [docs/DESIGN-hack-globe.md](docs/DESIGN-hack-globe.md).
+The design is described in [docs/DESIGN.md](docs/DESIGN.md).
 Putting it online is described in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Collection
@@ -157,3 +168,16 @@ the list of uncertain points.
 With Gemini's free tier, Google may reuse what is sent and have it reviewed by people: only send
 announcements that are already public. Serving users in the EEA, Switzerland or the United Kingdom
 requires the paid tier.
+
+## Contributing
+
+Bug reports, corrections and new sources are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). To report a
+vulnerability, see [SECURITY.md](SECURITY.md).
+
+## License
+
+The code is under the [GNU AGPL v3.0](LICENSE): you may use, change and share it, and if you put a modified version
+online, you must offer its source code to its users.
+
+The logos of the events, the lists in `sources/` and the data of other projects are not covered by this license: see
+[NOTICE.md](NOTICE.md).
